@@ -44,5 +44,70 @@ export type ReadingQuestion =
   | ReorderParagraphs
   | ReadingFillBlanks
 
+export type ListeningAudio =
+  | { script: string }
+  | { dialogue: { speaker: number; text: string }[] }
+
+export type ListeningMultiple = QuestionBase & {
+  type: 'listening-mc-multiple'
+  audio: ListeningAudio
+  prompt: string
+  options: string[]
+  answers: number[]
+}
+
+export type ListeningSingle = QuestionBase & {
+  type: 'listening-mc-single'
+  audio: ListeningAudio
+  prompt: string
+  options: string[]
+  answers: number[]
+}
+
+export type ListeningFillBlanks = QuestionBase & {
+  type: 'listening-fill-blanks'
+  audio: ListeningAudio
+  /** Blanks are marked {{0}}..{{n}} */
+  transcript: string
+  answers: string[]
+}
+
+export type HighlightCorrectSummary = QuestionBase & {
+  type: 'highlight-correct-summary'
+  audio: ListeningAudio
+  options: string[]
+  answer: number
+}
+
+export type SelectMissingWord = QuestionBase & {
+  type: 'select-missing-word'
+  audio: ListeningAudio
+  options: string[]
+  answer: number
+}
+
+export type HighlightIncorrectWords = QuestionBase & {
+  type: 'highlight-incorrect-words'
+  audio: ListeningAudio
+  displayed: string
+  /** Positions in tokenize(displayed) */
+  incorrectIndices: number[]
+}
+
+export type WriteFromDictation = QuestionBase & {
+  type: 'write-from-dictation'
+  audio: ListeningAudio
+  sentence: string
+}
+
+export type ListeningObjectiveQuestion =
+  | ListeningMultiple
+  | ListeningSingle
+  | ListeningFillBlanks
+  | HighlightCorrectSummary
+  | SelectMissingWord
+  | HighlightIncorrectWords
+  | WriteFromDictation
+
 // Later content tasks add their variants to this union.
-export type Question = ReadingQuestion
+export type Question = ReadingQuestion | ListeningObjectiveQuestion
