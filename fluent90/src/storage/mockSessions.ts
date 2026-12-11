@@ -21,6 +21,6 @@ export async function getMockSession(id: string): Promise<MockSession | undefine
 export async function getUnfinishedMockSession(): Promise<MockSession | undefined> {
   const all: MockSession[] = await (await getDb()).getAll('mockSessions')
   return all
-    .filter((s) => s.finishedAt === undefined)
+    .filter((s) => s.finishedAt == null)
     .sort((a, b) => b.startedAt - a.startedAt)[0]
 }
