@@ -1,0 +1,33 @@
+import type { RecorderError } from '../../audio/useRecorder'
+
+export interface MicNoticeProps {
+  error: RecorderError
+  onSkip: () => void
+}
+
+export default function MicNotice({ error, onSkip }: MicNoticeProps) {
+  return (
+    <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      {error === 'denied' && (
+        <>
+          <p className="font-semibold">Microphone access is blocked</p>
+          <p className="mt-1">
+            Click the lock or camera icon in the address bar, set Microphone to Allow, then reload the page.
+          </p>
+        </>
+      )}
+      {error === 'no-mic' && (
+        <>
+          <p className="font-semibold">No microphone found</p>
+          <p className="mt-1">Connect a microphone and reload the page, or skip this question.</p>
+        </>
+      )}
+      {error === 'unsupported' && (
+        <p className="font-semibold">This browser can't record audio — use Chrome or Edge</p>
+      )}
+      <button type="button" onClick={onSkip} className="mt-3 rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700">
+        Skip question
+      </button>
+    </div>
+  )
+}
