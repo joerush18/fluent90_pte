@@ -115,7 +115,30 @@ export type SummarizeSpokenText = QuestionBase & {
   audio: ListeningAudio
   /** Ideas a good summary covers; used by the scorer and shown as a model outline. */
   keyPoints: string[]
+  /** A 50-70 word model summary. */
+  modelAnswer: string
 }
 
+export type SummarizeWrittenText = QuestionBase & {
+  type: 'summarize-written-text'
+  /** A 200-300 word academic passage. */
+  passage: string
+  /** 3-5 ideas a good summary covers; used by the scorer and shown after scoring. */
+  keyPoints: string[]
+  /** A one-sentence model summary of 25-60 words. */
+  modelAnswer: string
+}
+
+export type WriteEssay = QuestionBase & {
+  type: 'write-essay'
+  prompt: string
+  /** Ideas a strong essay addresses; used by the scorer and shown after scoring. */
+  keyPoints: string[]
+  /** A 200-300 word model essay, paragraphs separated by blank lines. */
+  modelAnswer: string
+}
+
+export type WritingQuestion = SummarizeWrittenText | WriteEssay | SummarizeSpokenText
+
 // Later content tasks add their variants to this union.
-export type Question = ReadingQuestion | ListeningObjectiveQuestion | SummarizeSpokenText
+export type Question = ReadingQuestion | ListeningObjectiveQuestion | SummarizeWrittenText | WriteEssay | SummarizeSpokenText

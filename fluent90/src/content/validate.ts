@@ -1,3 +1,4 @@
+import { splitSentences } from '../scoring/basicWriting'
 import { normalizeWord, tokenize } from '../scoring/normalize'
 import type { ListeningAudio, Question } from './schema'
 
@@ -162,6 +163,25 @@ export function validateQuestion(q: Question): string[] {
       const wc = wordCount(audioText(q.audio))
       if (wc < 200 || wc > 300) errs.push(`lecture word count ${wc} outside 200-300`)
       if (q.keyPoints.filter((k) => k.trim()).length < 3) errs.push('needs at least 3 key points')
+      const mw = wordCount(q.modelAnswer)
+      if (mw < 50 || mw > 70) errs.push(`model answer word count ${mw} outside 50-70`)
+      break
+    }
+    case 'summarize-written-text': {
+      const wc = wordCount(q.passage)
+      if (wc < 200 || wc > 300) errs.push(`passage word count ${wc} outside 200-300`)
+      const kp = q.keyPoints.filter((k) => k.trim()).length
+      if (kp < 3 || kp > 5) errs.push(`expected 3-5 key points, got ${kp}`)
+      const mw = wordCount(q.modelAnswer)
+      if (mw < 25 || mw > 60) errs.push(`model answer word count ${mw} outside 25-60`)
+      if (splitSentences(q.modelAnswer).length !== 1) errs.push('model answer must be one sentence')
+      break
+    }
+    case 'write-essay': {
+      if (!q.prompt.trim()) errs.push('missing prompt')
+      if (q.keyPoints.filter((k) => k.trim()).length < 3) errs.push('needs at least 3 key points')
+      const mw = wordCount(q.modelAnswer)
+      if (mw < 200 || mw > 300) errs.push(`model essay word count ${mw} outside 200-300`)
       break
     }
     case 'reorder-paragraphs': {

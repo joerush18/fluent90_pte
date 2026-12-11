@@ -12,17 +12,22 @@ import ListeningFillBlanksView from './listening/ListeningFillBlanksView'
 import ListeningMcView from './listening/ListeningMcView'
 import SelectMissingWordView from './listening/SelectMissingWordView'
 import WriteFromDictationView from './listening/WriteFromDictationView'
+import SummarizeSpokenTextView from './writing/SummarizeSpokenTextView'
+import SummarizeWrittenTextView from './writing/SummarizeWrittenTextView'
+import WriteEssayView from './writing/WriteEssayView'
 
 export type { QuestionViewProps } from './types'
 
 /** One view per question type; later tasks add entries. */
 export const QUESTION_VIEWS: Partial<Record<QuestionTypeId, ComponentType<QuestionViewProps<any>>>> = {
+  'summarize-written-text': SummarizeWrittenTextView,
+  'write-essay': WriteEssayView,
   'rw-fill-blanks': RwFillBlanksView,
   'reading-mc-multiple': ReadingMcView,
   'reorder-paragraphs': ReorderParagraphsView,
   'reading-fill-blanks': ReadingFillBlanksView,
   'reading-mc-single': ReadingMcView,
-  // Summarize Spoken Text has content but its screen arrives with the writing scorer (Task 9).
+  'summarize-spoken-text': SummarizeSpokenTextView,
   'listening-mc-multiple': ListeningMcView,
   'listening-fill-blanks': ListeningFillBlanksView,
   'highlight-correct-summary': HighlightCorrectSummaryView,

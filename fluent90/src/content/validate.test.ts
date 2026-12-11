@@ -105,10 +105,44 @@ describe('listening rules', () => {
       difficulty: 2,
       audio: { script: words(n) },
       keyPoints,
+      modelAnswer: words(60),
     })
     expect(validateQuestion(mk(250, ['a', 'b', 'c']))).toEqual([])
     expect(validateQuestion(mk(150, ['a', 'b', 'c'])).join('|')).toMatch(/200-300/)
     expect(validateQuestion(mk(250, ['a', 'b'])).join('|')).toMatch(/key points/)
+    expect(validateQuestion({ ...mk(250, ['a', 'b', 'c']), modelAnswer: words(30) } as Question).join('|')).toMatch(/50-70/)
+  })
+
+  it('SWT passage 200-300 words, 3-5 key points, one-sentence 25-60 word model answer', () => {
+    const mk = (over: Partial<Extract<Question, { type: 'summarize-written-text' }>> = {}): Question => ({
+      id: 'summarize-written-text-99',
+      type: 'summarize-written-text',
+      difficulty: 1,
+      passage: words(250),
+      keyPoints: ['a', 'b', 'c'],
+      modelAnswer: `${words(30)}.`,
+      ...over,
+    })
+    expect(validateQuestion(mk())).toEqual([])
+    expect(validateQuestion(mk({ passage: words(150) })).join('|')).toMatch(/200-300/)
+    expect(validateQuestion(mk({ keyPoints: ['a', 'b', 'c', 'd', 'e', 'f'] })).join('|')).toMatch(/3-5 key points/)
+    expect(validateQuestion(mk({ modelAnswer: `${words(20)}.` })).join('|')).toMatch(/25-60/)
+    expect(validateQuestion(mk({ modelAnswer: `${words(15)}. Then ${words(15)}.` })).join('|')).toMatch(/one sentence/)
+  })
+
+  it('WE needs a prompt, key points and a 200-300 word model essay', () => {
+    const mk = (over: Partial<Extract<Question, { type: 'write-essay' }>> = {}): Question => ({
+      id: 'write-essay-99',
+      type: 'write-essay',
+      difficulty: 1,
+      prompt: 'Discuss.',
+      keyPoints: ['a', 'b', 'c'],
+      modelAnswer: words(250),
+      ...over,
+    })
+    expect(validateQuestion(mk())).toEqual([])
+    expect(validateQuestion(mk({ prompt: ' ' })).join('|')).toMatch(/prompt/)
+    expect(validateQuestion(mk({ modelAnswer: words(320) })).join('|')).toMatch(/200-300/)
   })
 
   it('LFIB blank markers must run 0..n-1 and match answers', () => {
@@ -166,6 +200,8 @@ describe('bundled content', () => {
       'select-missing-word': 5,
       'highlight-incorrect-words': 5,
       'summarize-spoken-text': 5,
+      'summarize-written-text': 5,
+      'write-essay': 5,
     }
     expect(CONTENT_READY.size).toBeGreaterThan(0)
     for (const type of CONTENT_READY) {

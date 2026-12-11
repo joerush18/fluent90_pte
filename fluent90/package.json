@@ -12,6 +12,7 @@
     "validate:content": "tsx scripts/validate-content.ts"
   },
   "dependencies": {
+    "an-array-of-english-words": "^2.0.0",
     "idb": "^8.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

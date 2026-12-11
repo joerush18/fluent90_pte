@@ -1,6 +1,6 @@
 import type { SummarizeSpokenText } from '../schema'
 
-/** Lectures for Summarize Spoken Text. The screen and scorer arrive in Task 9. */
+/** Lectures for Summarize Spoken Text. Each has a 50-70 word model summary. */
 export const summarizeSpokenText: SummarizeSpokenText[] = [
   {
     id: 'summarize-spoken-text-01',
@@ -16,6 +16,8 @@ export const summarizeSpokenText: SummarizeSpokenText[] = [
       'A varied, plant-rich diet increases microbial diversity, while antibiotics reduce it.',
       'Links with obesity, diabetes and mood are mostly associations, so health claims need caution.',
     ],
+    modelAnswer:
+      "The lecturer explains that the gut microbiome consists of trillions of microorganisms, most of which are harmless or helpful, since they digest fibre, train the immune system and block harmful bacteria. A varied plant-based diet increases microbial diversity, whereas antibiotics reduce it. However, links with obesity, diabetes and mood are mainly associations, so bold health claims should be treated with caution.",
   },
   {
     id: 'summarize-spoken-text-02',
@@ -31,6 +33,8 @@ export const summarizeSpokenText: SummarizeSpokenText[] = [
       'The benefits are uneven: displaced workers may face lower pay, and new jobs may need different skills or locations.',
       'The main challenge is supporting workers through the transition, especially with retraining and education.',
     ],
+    modelAnswer:
+      "The speaker argues that fears of automation causing mass unemployment are not new, as nineteenth-century textile workers showed. Historically, total employment grew because cheaper goods created new demand and machines replaced tasks rather than whole jobs. However, the benefits are shared unevenly, and displaced workers may need new skills, so the main challenge is supporting people through retraining and education.",
   },
   {
     id: 'summarize-spoken-text-03',
@@ -46,6 +50,8 @@ export const summarizeSpokenText: SummarizeSpokenText[] = [
       'Main causes include habitat loss, pesticides and herbicides, climate change and light pollution.',
       'Data are patchy and trends vary, but this calls for better monitoring and low-cost action now, not delay.',
     ],
+    modelAnswer:
+      "The lecture reports that long-term studies, such as one in Germany, have found steep declines in insect populations. This matters because insects pollinate crops, recycle nutrients and feed birds and other animals. The main causes are habitat loss, pesticides, climate change and light pollution. Although data are limited and trends vary, the speaker argues for better monitoring and cheap protective action now.",
   },
   {
     id: 'summarize-spoken-text-04',
@@ -61,6 +67,8 @@ export const summarizeSpokenText: SummarizeSpokenText[] = [
       'A WHO campaign combining vaccination with surveillance and targeted vaccination around cases eradicated smallpox by 1980.',
       'Eradication depends on international cooperation, good information and community trust as well as a vaccine.',
     ],
+    modelAnswer:
+      "The lecturer traces vaccination back to variolation, a risky early method of protecting people against smallpox. In the 1790s, an English doctor showed that cowpox infection gave safer protection, which is why the word vaccine comes from the Latin for cow. A WHO campaign combining vaccination with surveillance eradicated smallpox in 1980, showing that cooperation, information and community trust are essential.",
   },
   {
     id: 'summarize-spoken-text-05',
@@ -76,5 +84,7 @@ export const summarizeSpokenText: SummarizeSpokenText[] = [
       'Overtourism is concentrated in a few famous places and peak seasons, while other places want more visitors.',
       'Solutions focus on management, such as limiting rentals, tourist taxes and spreading visitors across places and seasons.',
     ],
+    modelAnswer:
+      "The speaker explains that tourism provides income and jobs, but overtourism occurs when visitor numbers harm residents and visitors alike. Problems include rising rents from short-term rentals, the loss of local shops, crowding and damage to natural sites. Since the issue is concentrated in a few famous places and seasons, the solution is better management, such as rental limits, tourist taxes and spreading visitors out.",
   },
 ]

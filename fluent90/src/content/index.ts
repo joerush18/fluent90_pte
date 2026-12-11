@@ -13,8 +13,12 @@ import { selectMissingWord } from './listening/selectMissingWord'
 import { highlightIncorrectWords } from './listening/highlightIncorrectWords'
 import { writeFromDictation } from './listening/writeFromDictation'
 import { summarizeSpokenText } from './listening/summarizeSpokenText'
+import { summarizeWrittenText } from './writing/summarizeWrittenText'
+import { writeEssay } from './writing/writeEssay'
 
 const BANK: Partial<Record<QuestionTypeId, Question[]>> = {
+  'summarize-written-text': summarizeWrittenText,
+  'write-essay': writeEssay,
   'rw-fill-blanks': rwFillBlanks,
   'reading-mc-multiple': readingMcMultiple,
   'reorder-paragraphs': reorderParagraphs,
@@ -32,6 +36,8 @@ const BANK: Partial<Record<QuestionTypeId, Question[]>> = {
 
 /** Types whose content is complete; later tasks add to this set. */
 export const CONTENT_READY: Set<QuestionTypeId> = new Set([
+  'summarize-written-text',
+  'write-essay',
   'rw-fill-blanks',
   'reading-mc-multiple',
   'reorder-paragraphs',

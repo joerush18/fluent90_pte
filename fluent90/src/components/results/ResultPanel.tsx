@@ -101,6 +101,7 @@ export type ResultPanelProps = {
 export default function ResultPanel({ question, response, result, provider, actions }: ResultPanelProps) {
   const overall = pct(result.total, result.max)
   const rows = answerReview(question, response)
+  const keyPoints = 'keyPoints' in question ? question.keyPoints : []
   const headingId = useId()
 
   return (
@@ -174,12 +175,33 @@ export default function ResultPanel({ question, response, result, provider, acti
           </Section>
         )}
 
-        {result.modelAnswer && (
-          <Section title="Model answer">
-            <p className="whitespace-pre-line rounded-xl bg-slate-50 p-4 text-[15px] leading-7 text-slate-700 dark:bg-slate-800/50 dark:text-slate-200">
-              {result.modelAnswer}
-            </p>
-          </Section>
+        {(result.modelAnswer || keyPoints.length > 0) && (
+          <details className="group rounded-xl border border-slate-200 dark:border-slate-800">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-200 dark:hover:bg-slate-800/50 [&::-webkit-details-marker]:hidden">
+              <span>{keyPoints.length > 0 ? 'Model answer and key points' : 'Model answer'}</span>
+              <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current transition-transform group-open:rotate-180" aria-hidden>
+                <path d="m5.4 7.2 4.6 4.6 4.6-4.6L16 8.6l-6 6-6-6z" />
+              </svg>
+            </summary>
+            <div className="space-y-6 border-t border-slate-100 p-4 dark:border-slate-800">
+              {result.modelAnswer && (
+                <Section title="Model answer">
+                  <p className="whitespace-pre-line rounded-xl bg-slate-50 p-4 text-[15px] leading-7 text-slate-700 dark:bg-slate-800/50 dark:text-slate-200">
+                    {result.modelAnswer}
+                  </p>
+                </Section>
+              )}
+              {keyPoints.length > 0 && (
+                <Section title="Key points">
+                  <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-7 text-slate-700 dark:text-slate-200">
+                    {keyPoints.map((k) => (
+                      <li key={k}>{k}</li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+            </div>
+          </details>
         )}
 
         {result.transcript && (

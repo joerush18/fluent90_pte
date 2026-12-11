@@ -159,7 +159,7 @@ describe('Listening screens', () => {
     expect(onS).toHaveBeenCalledWith([s.answer])
   })
 
-  it('seven listening types are ready; SST content is in but its screen is not', () => {
+  it('all eight listening types are ready', () => {
     const ready = [
       'listening-mc-multiple',
       'listening-fill-blanks',
@@ -171,6 +171,6 @@ describe('Listening screens', () => {
     ] as const
     for (const t of ready) expect(isTypeReady(t), t).toBe(true)
     expect(CONTENT_READY.has('summarize-spoken-text')).toBe(true)
-    expect(isTypeReady('summarize-spoken-text')).toBe(false)
+    expect(isTypeReady('summarize-spoken-text')).toBe(true)
   })
 })

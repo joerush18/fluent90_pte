@@ -204,8 +204,11 @@ describe('Reading screens', () => {
 
     const reading = sections[1]
     expect(within(reading).getAllByRole('link')).toHaveLength(5)
-    expect(within(sections[2]).getAllByRole('link')).toHaveLength(7)
-    expect(within(sections[2]).getAllByText('Coming soon')).toHaveLength(1) // SST screen arrives in Task 9
+    expect(within(sections[2]).getAllByRole('link')).toHaveLength(8)
+    expect(within(sections[2]).queryByText('Coming soon')).not.toBeInTheDocument()
+    // SWT and WE are ready; the 7 speaking types arrive later.
+    expect(within(sections[0]).getAllByRole('link')).toHaveLength(2)
+    expect(within(sections[0]).getAllByText('Coming soon')).toHaveLength(7)
 
     const ro = within(reading).getByRole('link', { name: /Re-order Paragraphs/ })
     expect(await within(ro).findByText('100%')).toBeInTheDocument() // best
