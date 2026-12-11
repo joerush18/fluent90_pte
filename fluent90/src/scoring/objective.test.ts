@@ -62,6 +62,12 @@ describe('scoreObjective', () => {
     expect(scoreObjective(ro, ['A', 'B', 'C', 'D']).total).toBe(0)
     expect(scoreObjective(ro, ['A', 'C', 'B', 'D']).max).toBe(3)
   })
+  it('reorder: duplicate ids count each pair once', () => {
+    expect(scoreObjective(ro, ['A', 'C', 'A', 'C', 'A', 'C']).total).toBe(1)
+  })
+  it('reorder: unknown ids are ignored', () => {
+    expect(scoreObjective(ro, ['A', 'X', 'C', 'B', 'D']).total).toBe(2)
+  })
   it('fill blanks ignores case and trailing punctuation', () => {
     expect(scoreObjective(rfib, [' rapid. ', 'x']).total).toBe(1)
     expect(scoreObjective(rwfib, [' rapid. ']).total).toBe(1)

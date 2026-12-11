@@ -46,7 +46,8 @@ function scoreOrder(correct: string[], response: unknown): ScoreResult {
   for (let i = 0; i < correct.length - 1; i++) pairs.add(`${correct[i]}\u0000${correct[i + 1]}`)
   let total = 0
   for (let i = 0; i < given.length - 1; i++) {
-    if (pairs.has(`${given[i]}\u0000${given[i + 1]}`)) total++
+    const key = `${given[i]}\u0000${given[i + 1]}`
+    if (pairs.delete(key)) total++
   }
   return result(total, Math.max(0, correct.length - 1))
 }
