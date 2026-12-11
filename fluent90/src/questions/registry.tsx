@@ -6,6 +6,12 @@ import ReadingMcView from './reading/ReadingMcView'
 import ReorderParagraphsView from './reading/ReorderParagraphsView'
 import RwFillBlanksView from './reading/RwFillBlanksView'
 import type { QuestionViewProps } from './types'
+import HighlightCorrectSummaryView from './listening/HighlightCorrectSummaryView'
+import HighlightIncorrectWordsView from './listening/HighlightIncorrectWordsView'
+import ListeningFillBlanksView from './listening/ListeningFillBlanksView'
+import ListeningMcView from './listening/ListeningMcView'
+import SelectMissingWordView from './listening/SelectMissingWordView'
+import WriteFromDictationView from './listening/WriteFromDictationView'
 
 export type { QuestionViewProps } from './types'
 
@@ -16,6 +22,14 @@ export const QUESTION_VIEWS: Partial<Record<QuestionTypeId, ComponentType<Questi
   'reorder-paragraphs': ReorderParagraphsView,
   'reading-fill-blanks': ReadingFillBlanksView,
   'reading-mc-single': ReadingMcView,
+  // Summarize Spoken Text has content but its screen arrives with the writing scorer (Task 9).
+  'listening-mc-multiple': ListeningMcView,
+  'listening-fill-blanks': ListeningFillBlanksView,
+  'highlight-correct-summary': HighlightCorrectSummaryView,
+  'listening-mc-single': ListeningMcView,
+  'select-missing-word': SelectMissingWordView,
+  'highlight-incorrect-words': HighlightIncorrectWordsView,
+  'write-from-dictation': WriteFromDictationView,
 }
 
 /** A type can be practised once it has content and a screen. */

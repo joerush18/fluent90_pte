@@ -109,5 +109,13 @@ export type ListeningObjectiveQuestion =
   | HighlightIncorrectWords
   | WriteFromDictation
 
+export type SummarizeSpokenText = QuestionBase & {
+  type: 'summarize-spoken-text'
+  /** A 200-300 word lecture. */
+  audio: ListeningAudio
+  /** Ideas a good summary covers; used by the scorer and shown as a model outline. */
+  keyPoints: string[]
+}
+
 // Later content tasks add their variants to this union.
-export type Question = ReadingQuestion | ListeningObjectiveQuestion
+export type Question = ReadingQuestion | ListeningObjectiveQuestion | SummarizeSpokenText

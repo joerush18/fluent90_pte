@@ -204,8 +204,8 @@ describe('Reading screens', () => {
 
     const reading = sections[1]
     expect(within(reading).getAllByRole('link')).toHaveLength(5)
-    expect(within(sections[2]).queryAllByRole('link')).toHaveLength(0)
-    expect(within(sections[2]).getAllByText('Coming soon')).toHaveLength(8)
+    expect(within(sections[2]).getAllByRole('link')).toHaveLength(7)
+    expect(within(sections[2]).getAllByText('Coming soon')).toHaveLength(1) // SST screen arrives in Task 9
 
     const ro = within(reading).getByRole('link', { name: /Re-order Paragraphs/ })
     expect(await within(ro).findByText('100%')).toBeInTheDocument() // best

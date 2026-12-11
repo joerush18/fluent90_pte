@@ -1,16 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ReadingMultiple, ReadingSingle } from '../../content/schema'
+import type { QuestionTypeId } from '../../domain/types'
 import { Instruction, Panel, SubmitBar, passageText } from '../QuestionLayout'
 import { seededPermutation } from '../shuffle'
 import type { QuestionViewProps } from '../types'
 
-type McQuestion = Pick<ReadingMultiple | ReadingSingle, 'id' | 'type' | 'prompt' | 'options'> & {
-  passage?: string
-}
+/** Any choice question: multiple answers when the type id ends in "multiple". */
+type McQuestion = { id: string; type: QuestionTypeId; prompt: string; options: string[]; passage?: string }
 
 /**
  * Multiple choice, single or multiple answers. Options are displayed in a
  * stable shuffled order; the response holds original option indices.
+ * Listening types pass an `audio` player instead of a passage.
  */
 export default function ReadingMcView({ question, disabled, onSubmit }: QuestionViewProps<ReadingMultiple | ReadingSingle>) {
   return <McBody question={question} disabled={disabled} onSubmit={onSubmit} />
@@ -20,10 +21,12 @@ export function McBody({
   question,
   disabled,
   onSubmit,
+  audio,
 }: {
   question: McQuestion
   disabled: boolean
   onSubmit: (response: number[]) => void
+  audio?: ReactNode
 }) {
   const multiple = question.type.endsWith('multiple')
   const order = useMemo(() => seededPermutation(question.options.length, question.id), [question])
@@ -43,6 +46,7 @@ export function McBody({
         </Panel>
       )}
       <div className={`space-y-5 ${question.passage ? '' : 'lg:col-span-2'}`}>
+        {audio}
         <fieldset className="space-y-3">
           <legend className="mb-1 space-y-1">
             <span className="block text-lg font-semibold text-slate-900 dark:text-slate-50">{question.prompt}</span>

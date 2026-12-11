@@ -1,4 +1,5 @@
-import type { Question } from './schema'
+import { normalizeWord, tokenize } from '../scoring/normalize'
+import type { ListeningAudio, Question } from './schema'
 
 const BLANK_RE = /\{\{(\d+)\}\}/g
 
@@ -30,6 +31,34 @@ function checkMc(q: { options: string[]; answers: number[] }, multiple: boolean,
   if (multiple) {
     if (q.answers.length < 2 || q.answers.length > 3) errs.push('multiple choice needs 2-3 answers')
   } else if (q.answers.length !== 1) errs.push('single choice needs exactly 1 answer')
+}
+
+/** Everything spoken in a recording, as one string. */
+export function audioText(a: ListeningAudio): string {
+  return 'script' in a ? a.script : a.dialogue.map((t) => t.text).join(' ')
+}
+
+const normWords = (s: string) => tokenize(s).map(normalizeWord).filter(Boolean)
+
+function checkAudio(a: ListeningAudio, errs: string[]) {
+  if ('dialogue' in a) {
+    const speakers = new Set(a.dialogue.map((t) => t.speaker))
+    if (speakers.size < 2 || speakers.size > 3) errs.push(`dialogue needs 2-3 speakers, has ${speakers.size}`)
+    if (a.dialogue.some((t) => !t.text.trim())) errs.push('empty dialogue turn')
+  } else if (!a.script.trim()) errs.push('empty audio script')
+}
+
+/** Lectures for the per-item listening types run roughly 40-90 seconds. */
+function checkLectureLength(a: ListeningAudio, errs: string[]) {
+  const wc = wordCount(audioText(a))
+  if (wc < 100 || wc > 230) errs.push(`audio word count ${wc} outside 100-230`)
+}
+
+function checkChoice(q: { options: string[]; answer: number }, errs: string[]) {
+  if (q.options.length < 3 || q.options.length > 5) errs.push(`expected 3-5 options, got ${q.options.length}`)
+  if (new Set(q.options).size !== q.options.length) errs.push('duplicate options')
+  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length)
+    errs.push(`answer index ${q.answer} out of range`)
 }
 
 /** Returns error messages; an empty array means valid. */
@@ -67,6 +96,72 @@ export function validateQuestion(q: Question): string[] {
       if (wc < 110 || wc > 300) errs.push(`passage word count ${wc} outside 110-300`)
       if (!q.prompt.trim()) errs.push('missing prompt')
       checkMc(q, q.type === 'reading-mc-multiple', errs)
+      break
+    }
+    case 'listening-mc-single':
+    case 'listening-mc-multiple': {
+      checkAudio(q.audio, errs)
+      checkLectureLength(q.audio, errs)
+      if (!q.prompt.trim()) errs.push('missing prompt')
+      checkMc(q, q.type === 'listening-mc-multiple', errs)
+      break
+    }
+    case 'highlight-correct-summary':
+    case 'select-missing-word': {
+      checkAudio(q.audio, errs)
+      checkLectureLength(q.audio, errs)
+      checkChoice(q, errs)
+      break
+    }
+    case 'listening-fill-blanks': {
+      checkAudio(q.audio, errs)
+      checkLectureLength(q.audio, errs)
+      checkBlankSequence(q.transcript, q.answers.length, errs)
+      q.answers.forEach((a, i) => {
+        if (tokenize(a).length !== 1) errs.push(`answer ${i} "${a}" must be a single word`)
+      })
+      const filled = q.transcript.replace(BLANK_RE, (_, n) => q.answers[Number(n)] ?? '')
+      if (normWords(filled).join(' ') !== normWords(audioText(q.audio)).join(' '))
+        errs.push('transcript with answers filled in does not match the audio')
+      break
+    }
+    case 'highlight-incorrect-words': {
+      checkAudio(q.audio, errs)
+      checkLectureLength(q.audio, errs)
+      const shown = tokenize(q.displayed)
+      const spoken = tokenize(audioText(q.audio))
+      if (shown.length !== spoken.length) {
+        errs.push(`displayed word count ${shown.length} does not match audio word count ${spoken.length}`)
+        break
+      }
+      const n = q.incorrectIndices.length
+      if (n < 2 || n > 4) errs.push(`expected 2-4 incorrect words, got ${n}`)
+      if (new Set(q.incorrectIndices).size !== n) errs.push('duplicate incorrect indices')
+      const listed = new Set(q.incorrectIndices)
+      for (const i of q.incorrectIndices) {
+        if (!Number.isInteger(i) || i < 0 || i >= shown.length) errs.push(`incorrect index ${i} outside displayed text`)
+        else if (normalizeWord(shown[i]) === normalizeWord(spoken[i]))
+          errs.push(`index ${i} "${shown[i]}" is the same word in the audio`)
+      }
+      shown.forEach((w, i) => {
+        if (!listed.has(i) && normalizeWord(w) !== normalizeWord(spoken[i]))
+          errs.push(`word ${i} "${w}" differs from the audio ("${spoken[i]}") but is not listed`)
+      })
+      break
+    }
+    case 'write-from-dictation': {
+      checkAudio(q.audio, errs)
+      const wc = wordCount(q.sentence)
+      if (wc < 8 || wc > 14) errs.push(`sentence word count ${wc} outside 8-14`)
+      if (normWords(q.sentence).join(' ') !== normWords(audioText(q.audio)).join(' '))
+        errs.push('sentence does not match the audio')
+      break
+    }
+    case 'summarize-spoken-text': {
+      checkAudio(q.audio, errs)
+      const wc = wordCount(audioText(q.audio))
+      if (wc < 200 || wc > 300) errs.push(`lecture word count ${wc} outside 200-300`)
+      if (q.keyPoints.filter((k) => k.trim()).length < 3) errs.push('needs at least 3 key points')
       break
     }
     case 'reorder-paragraphs': {

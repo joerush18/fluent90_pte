@@ -1,4 +1,6 @@
+import { audioText } from '../../content/validate'
 import type { Question } from '../../domain/types'
+import { tokenize } from '../../scoring/normalize'
 
 export type ReviewRow = {
   label: string
@@ -56,8 +58,16 @@ export function answerReview(q: Question, response: unknown): ReviewRow[] {
       return q.paragraphs.map((p, i) => ({ label: `${i + 1}`, expected: p.text, ok: null }))
     case 'write-from-dictation':
       return [{ label: 'Sentence', expected: q.sentence, given: typeof response === 'string' ? response : '', ok: null }]
-    case 'highlight-incorrect-words':
-      return [] // shown by the view itself in Task 8
+    case 'highlight-incorrect-words': {
+      const shown = tokenize(q.displayed)
+      const said = tokenize(audioText(q.audio))
+      const picked = new Set(numbers(response))
+      return q.incorrectIndices.map((i) => ({
+        label: picked.has(i) ? 'Found' : 'Missed',
+        expected: `${said[i]} (shown as “${shown[i]}”)`,
+        ok: picked.has(i),
+      }))
+    }
     default:
       return []
   }
