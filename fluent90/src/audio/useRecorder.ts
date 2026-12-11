@@ -37,6 +37,7 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
   const mounted = useRef(true)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const cleanupRef = useRef<() => void>(() => {})
+  const startToken = useRef(0)
 
   const stop = useCallback(() => {
     const r = recorderRef.current
@@ -53,13 +54,15 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
       return fail('unsupported')
     }
     cleanupRef.current()
+    const token = ++startToken.current
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (e) {
       return fail(mapError(e))
     }
-    if (!mounted.current) {
+    if (!mounted.current || token !== startToken.current) {
+      // unmounted or superseded by a newer start(): release this stream and bail
       stream.getTracks().forEach((t) => t.stop())
       return
     }
@@ -147,6 +150,7 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
     mounted.current = true
     return () => {
       mounted.current = false
+      startToken.current++
       const r = recorderRef.current
       if (r) r.onstop = null
       cleanupRef.current()

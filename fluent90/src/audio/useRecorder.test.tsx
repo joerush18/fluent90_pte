@@ -34,6 +34,33 @@ describe('useRecorder errors', () => {
   })
 })
 
+describe('useRecorder overlapping start', () => {
+  it('two overlapping start() calls leave one live stream and stop the first', async () => {
+    const streams: { stopped: boolean; getTracks: () => { stop: () => void }[] }[] = []
+    const resolvers: (() => void)[] = []
+    mockDevices(() => new Promise((res) => {
+      const st = { stopped: false, getTracks: () => [{ stop: () => { st.stopped = true } }] }
+      streams.push(st)
+      resolvers.push(() => res(st))
+    }))
+    class MR {
+      state = 'inactive'; mimeType = 'audio/webm'
+      ondataavailable: unknown; onstop: (() => void) | null = null
+      start() { this.state = 'recording' }
+      stop() { this.state = 'inactive'; this.onstop?.() }
+      static isTypeSupported() { return true }
+    }
+    vi.stubGlobal('MediaRecorder', MR)
+    const { result } = renderHook(() => useRecorder({ maxSec: 40 }))
+    let p1!: Promise<void>, p2!: Promise<void>
+    act(() => { p1 = result.current.start(); p2 = result.current.start() })
+    await act(async () => { resolvers[0](); resolvers[1](); await Promise.all([p1, p2]) })
+    expect(streams[0].stopped).toBe(true)
+    expect(streams[1].stopped).toBe(false)
+    expect(result.current.state).toBe('recording')
+  })
+})
+
 describe('MicNotice', () => {
   it('denied shows blocked copy and a Skip question button', () => {
     const onSkip = vi.fn()

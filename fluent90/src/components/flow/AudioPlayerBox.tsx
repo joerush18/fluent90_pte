@@ -17,6 +17,11 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
   const runId = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
+  // Latest content lives in a ref; playback restarts only when its *content key* changes.
+  const contentRef = useRef({ src, text, turns })
+  contentRef.current = { src, text, turns }
+  const contentKey = JSON.stringify([src ?? null, text ?? null, turns ?? null])
 
   const finish = useCallback((id: number) => {
     if (id !== runId.current) return
@@ -27,6 +32,10 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
 
   const play = useCallback(() => {
     const id = ++runId.current
+    abortRef.current?.abort()
+    const ctl = new AbortController()
+    abortRef.current = ctl
+    const { src, text, turns } = contentRef.current
     setPlaying(true)
     setFinished(false)
     if (src) {
@@ -35,22 +44,23 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
       a.currentTime = 0
       a.play().catch(() => finish(id))
     } else if (turns && turns.length > 0) {
-      void speakDialogue(turns).then(() => finish(id))
+      void speakDialogue(turns, ctl.signal).then(() => finish(id))
     } else if (text) {
-      void speak(text).then(() => finish(id))
+      void speak(text, { signal: ctl.signal }).then(() => finish(id))
     } else {
       finish(id)
     }
-  }, [src, text, turns, finish])
+  }, [finish])
 
   useEffect(() => {
     play()
     return () => {
       runId.current++ // invalidate pending callbacks
+      abortRef.current?.abort()
       cancelSpeech()
       audioRef.current?.pause()
     }
-  }, [play])
+  }, [play, contentKey])
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4">
