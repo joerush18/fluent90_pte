@@ -6,7 +6,7 @@ import App from './App'
 describe('App', () => {
   it('renders home and navigates to practice', async () => {
     render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <App />
       </MemoryRouter>,
     )
