@@ -1,3 +1,134 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { QUESTION_TYPES } from '../domain/questionTypes'
+import { SECTIONS, SECTION_ACCENTS } from '../domain/sections'
+import type { QuestionTypeId } from '../domain/types'
+import { getQuestions } from '../content'
+import { isTypeReady } from '../questions/registry'
+import { listAttempts } from '../storage/attempts'
+
+type Stats = { best: number; average: number; count: number }
+
+const TYPE_IDS = Object.keys(QUESTION_TYPES) as QuestionTypeId[]
+
+async function loadStats(types: QuestionTypeId[]): Promise<Partial<Record<QuestionTypeId, Stats>>> {
+  const out: Partial<Record<QuestionTypeId, Stats>> = {}
+  await Promise.all(
+    types.map(async (type) => {
+      const ps = (await listAttempts({ type }))
+        .filter((a) => a.result.max > 0)
+        .map((a) => a.result.total / a.result.max)
+      if (ps.length === 0) return
+      out[type] = {
+        best: Math.round(Math.max(...ps) * 100),
+        average: Math.round((ps.reduce((s, p) => s + p, 0) / ps.length) * 100),
+        count: ps.length,
+      }
+    }),
+  )
+  return out
+}
+
+function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
+  const def = QUESTION_TYPES[type]
+  const ready = isTypeReady(type)
+  const count = getQuestions(type).length
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={`inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-2 text-xs font-bold tracking-wide ring-1 ring-inset ${SECTION_ACCENTS[def.section]}`}
+        >
+          {def.short}
+        </span>
+        {ready ? (
+          <span className="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+            {count} {count === 1 ? 'question' : 'questions'}
+          </span>
+        ) : (
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+            Coming soon
+          </span>
+        )}
+      </div>
+      <h3 className="mt-4 text-[15px] font-semibold leading-snug text-slate-900 dark:text-slate-50">{def.label}</h3>
+      {stats && (
+        <dl className="mt-4 flex gap-6 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+          <div>
+            <dt className="text-slate-400 dark:text-slate-500">Best</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{`${stats.best}%`}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-400 dark:text-slate-500">Average</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{`${stats.average}%`}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-400 dark:text-slate-500">Attempts</dt>
+            <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{stats.count}</dd>
+          </div>
+        </dl>
+      )}
+    </>
+  )
+
+  const shell = 'flex h-full flex-col rounded-2xl border p-5 transition'
+  return ready ? (
+    <Link
+      to={`/practice/${type}`}
+      className={`${shell} group border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/50`}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div aria-disabled="true" className={`${shell} border-dashed border-slate-200 bg-slate-50/50 opacity-70 dark:border-slate-800 dark:bg-slate-900/20`}>
+      {body}
+    </div>
+  )
+}
+
 export default function PracticePicker() {
-  return <h1 className="text-2xl font-bold">Choose a question type</h1>
+  const [stats, setStats] = useState<Partial<Record<QuestionTypeId, Stats>>>({})
+
+  useEffect(() => {
+    let live = true
+    loadStats(TYPE_IDS.filter(isTypeReady))
+      .then((s) => live && setStats(s))
+      .catch(() => {}) // storage unavailable: show cards without stats
+    return () => {
+      live = false
+    }
+  }, [])
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-12">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Choose a question type</h1>
+        <p className="max-w-2xl text-slate-500 dark:text-slate-400">
+          Practise one task at a time with instant scoring. Your best and average scores appear on each card.
+        </p>
+      </header>
+
+      {SECTIONS.map((section) => {
+        const types = TYPE_IDS.filter((t) => QUESTION_TYPES[t].section === section.id)
+        const headingId = `section-${section.id}`
+        return (
+          <section key={section.id} aria-labelledby={headingId} className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id={headingId} className="text-lg font-semibold text-slate-900 dark:text-white">
+                {section.title}
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{section.blurb}</p>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {types.map((t) => (
+                <li key={t}>
+                  <Card type={t} stats={stats[t]} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+    </div>
+  )
 }
