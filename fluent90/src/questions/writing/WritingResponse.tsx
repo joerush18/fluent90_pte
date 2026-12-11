@@ -1,8 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Timer from '../../components/flow/Timer'
 import type { QuestionTypeId } from '../../domain/types'
 import { useQuestionFlow } from '../../flow/useQuestionFlow'
 import { countWords } from '../../scoring/basicWriting'
+import { loadWordList } from '../../scoring/wordlist'
 import { SubmitBar } from '../QuestionLayout'
 
 type Props = {
@@ -30,6 +31,11 @@ export default function WritingResponse({ typeId, strict, disabled, onSubmit, ta
   const textRef = useRef(text)
   textRef.current = text
   const submitted = useRef(false)
+
+  // Fetch the spelling word list while the user writes, so scoring is instant.
+  useEffect(() => {
+    loadWordList().catch(() => {})
+  }, [])
 
   const submitOnce = () => {
     if (submitted.current) return

@@ -66,7 +66,13 @@ const LINKERS = [
 ]
 
 /** Abbreviations whose full stop does not end a sentence. */
-const ABBREVIATIONS = new Set(['e.g.', 'i.e.', 'etc.', 'mr.', 'mrs.', 'ms.', 'dr.', 'prof.', 'vs.', 'approx.', 'no.', 'st.', 'cf.'])
+const ABBREVIATIONS = new Set(['e.g.', 'i.e.', 'etc.', 'mr.', 'mrs.', 'ms.', 'dr.', 'prof.', 'vs.', 'approx.', 'no.', 'st.', 'cf.', 'a.m.', 'p.m.'])
+
+/** True if a token ending in "." is an abbreviation or a dotted initialism (U.K., U.S.A.), not a sentence end. */
+function isAbbreviation(token: string): boolean {
+  const t = token.replace(/^["'(\[]+/, '').replace(/["')\],]+$/, '')
+  return ABBREVIATIONS.has(t.toLowerCase()) || /^(\p{L}\.){2,}$/u.test(t)
+}
 
 /** Straighten curly quotes and normalise line endings. */
 function clean(text: string): string {
@@ -92,7 +98,7 @@ export function splitSentences(text: string): string[] {
   let cur: string[] = []
   tokens.forEach((t, i) => {
     cur.push(t)
-    const ends = /[.!?]["')\]]*$/.test(t) && !ABBREVIATIONS.has(t.toLowerCase().replace(/["')\],]+$/, ''))
+    const ends = /[.!?]["')\]]*$/.test(t) && !isAbbreviation(t)
     if (ends || i === tokens.length - 1) {
       if (cur.some(hasWordChar)) sentences.push(cur)
       cur = []
@@ -155,6 +161,8 @@ export function misspelledWords(text: string, dictionary: ReadonlySet<string>, e
         if (!raw || /\p{N}/u.test(raw)) return
         // A capitalised word that does not start the sentence is treated as a proper noun.
         if ((ti > 0 || pi > 0) && /^\p{Lu}/u.test(raw)) return
+        // All-caps tokens are acronyms (OK, COVID, UNESCO).
+        if (raw.length > 1 && raw === raw.toUpperCase() && /\p{Lu}/u.test(raw)) return
         let w = raw.toLowerCase()
         if (CONTRACTIONS[w]) w = CONTRACTIONS[w]
         else w = w.replace(/'s$/, '').replace(/n't$/, '').replace(/'(re|ve|ll|d|m)$/, '')

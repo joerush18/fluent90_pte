@@ -1,7 +1,7 @@
 import { getQuestions } from '../content'
 import type { SummarizeSpokenText, SummarizeWrittenText, WriteEssay, WritingQuestion } from '../content/schema'
 import type { ScoreResult } from '../domain/types'
-import { BASIC_NOTICE, countWords, scoreWritingBasic } from './basicWriting'
+import { BASIC_NOTICE, countWords, scoreWritingBasic, splitSentences } from './basicWriting'
 
 const swt: SummarizeWrittenText = {
   id: 'summarize-written-text-99',
@@ -102,6 +102,18 @@ describe('scoreWritingBasic', () => {
     expect(crit(scoreWritingBasic(swt, text), 'form').score).toBe(1)
   })
 
+  it('bracketed abbreviations, dotted initialisms and a.m./p.m. do not split a sentence', () => {
+    const a = 'Prices rose (e.g. food) by 3.5% in the U.K. while wages fell.'
+    const b = 'Officials said the U.S. economy grew at 9 a.m. today.'
+    expect(splitSentences(a)).toHaveLength(1)
+    expect(splitSentences(b)).toHaveLength(1)
+    expect(splitSentences('Reefs host many species (e.g. turtles and sharks) and protect coasts until 5 p.m. daily.')).toHaveLength(1)
+    const swtText = 'Coral reefs support many marine species (e.g. turtles) in the U.S. and elsewhere despite bleaching.'
+    expect(crit(scoreWritingBasic(swt, swtText), 'form').score).toBe(1)
+    // Real sentence breaks still split.
+    expect(splitSentences('Reefs are dying. Action is needed.')).toHaveLength(2)
+  })
+
   it('WE 250 words → form 2; 150 words → form 1; 400 → 0 and total 0', () => {
     const r250 = scoreWritingBasic(we, essayOf(250))
     expect(countWords(essayOf(250))).toBe(250)
@@ -139,7 +151,7 @@ describe('scoreWritingBasic', () => {
   })
 
   it('spelling counts misspellings', () => {
-    const dict = new Set('the lecturer said that sleep helps memory and students should rest well in'.split(' '))
+    const dict = new Set('the lecturer said that sleep helps memory and students should rest well in harms'.split(' '))
     const clean = 'The lecturer said that sleep helps memory.'
     expect(crit(scoreWritingBasic(sst, clean, dict), 'spelling').score).toBe(2)
     expect(crit(scoreWritingBasic(sst, 'The lecturer siad that sleep helps memory.', dict), 'spelling').score).toBe(1)
@@ -147,6 +159,8 @@ describe('scoreWritingBasic', () => {
     // Numbers, proper nouns mid-sentence, possessives, hyphenated words and curly apostrophes are fine.
     const tricky = 'The lecturer’s students in Germany should rest well-rested in 2024, and sleep isn’t memory.'
     expect(crit(scoreWritingBasic(sst, tricky, new Set([...dict, 'rested', 'is'])), 'spelling').score).toBe(2)
+    // All-caps tokens (acronyms) are skipped.
+    expect(crit(scoreWritingBasic(sst, 'COVID harms memory. OK, the lecturer said sleep helps memory.', dict), 'spelling').score).toBe(2)
     // Without a word list, spelling is not penalised.
     expect(crit(scoreWritingBasic(sst, 'Teh siad hepls.'), 'spelling').score).toBe(2)
   })
@@ -200,8 +214,11 @@ describe('bundled writing model answers', () => {
     expect(getQuestions('summarize-spoken-text')).toHaveLength(5)
   })
 
-  it.each(writing.map((q) => [q.id, q] as const))('%s model answer scores form at max', (_, q) => {
-    const form = crit(scoreWritingBasic(q, q.modelAnswer), 'form')
-    expect(form.score).toBe(form.max)
+  it.each(writing.map((q) => [q.id, q] as const))('%s model answer scores form and content at max', (_, q) => {
+    const r = scoreWritingBasic(q, q.modelAnswer)
+    for (const key of ['form', 'content']) {
+      const c = crit(r, key)
+      expect(c.score, key).toBe(c.max)
+    }
   })
 })

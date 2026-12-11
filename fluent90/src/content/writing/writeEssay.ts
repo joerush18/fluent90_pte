@@ -12,7 +12,7 @@ export const writeEssay: WriteEssay[] = [
       'Free university education widens access for students from poorer families.',
       'Graduates benefit society and the economy, so public funding is an investment.',
       'Free education is expensive for taxpayers and may reduce quality without enough funding.',
-      'A clear position, such as free tuition combined with targeted support or graduate contributions.',
+      'A clear position, for example largely free tuition with a modest contribution from high-earning graduates.',
     ],
     modelAnswer:
       'Whether university education should be free is a question that divides governments and families alike. In my view, tuition should be largely funded by the state, although graduates who earn high salaries could reasonably contribute something later.\n\n' +

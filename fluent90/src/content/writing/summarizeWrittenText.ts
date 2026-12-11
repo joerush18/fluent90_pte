@@ -51,7 +51,7 @@ export const summarizeWrittenText: SummarizeWrittenText[] = [
       'Governments use nudges, but critics warn they could be used against people’s interests.',
     ],
     modelAnswer:
-      'Behavioural economics shows that default options strongly shape choices, as automatic pension enrolment and opt-out organ donation greatly increase participation because of effort, implied recommendation and status quo preference, so governments now use such nudges, although critics fear misuse.',
+      'Behavioural economics shows that default options strongly shape choices, as automatic pension enrolment and opt-out organ donation greatly increase participation because of effort, implied recommendation and status quo preference, so governments now use such nudges, although critics warn they could be used against people’s interests.',
   },
   {
     id: 'summarize-written-text-04',

@@ -21,6 +21,24 @@ describe('scoreAttempt', () => {
     expect(typos.criteria.find((c) => c.key === 'spelling')?.score).toBe(0)
   })
 
+  it('falls back to no spelling check if the word list stalls for 5 s', async () => {
+    vi.resetModules()
+    vi.doMock('./wordlist', () => ({ loadWordList: () => new Promise(() => {}) }))
+    vi.useFakeTimers()
+    try {
+      const { scoreAttempt: fresh } = await import('./scoreAttempt')
+      const q = summarizeSpokenText[0]
+      const p = fresh(q, `${q.modelAnswer} Teh recieve.`, loadSettings())
+      await vi.advanceTimersByTimeAsync(5000)
+      const r = await p
+      expect(r.criteria.find((c) => c.key === 'spelling')).toMatchObject({ score: 2, feedback: 'Spelling was not checked.' })
+    } finally {
+      vi.useRealTimers()
+      vi.doUnmock('./wordlist')
+      vi.resetModules()
+    }
+  })
+
   it('treats a non-string writing response as empty', async () => {
     const r = await scoreAttempt(summarizeSpokenText[0], undefined, loadSettings())
     expect(r.total).toBe(0)

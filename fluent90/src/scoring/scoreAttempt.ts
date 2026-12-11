@@ -6,6 +6,16 @@ import { scoreWritingBasic } from './basicWriting'
 import { scoreObjective } from './objective'
 import { loadWordList } from './wordlist'
 
+const WORDLIST_TIMEOUT_MS = 5000
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
+  let id: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<undefined>((resolve) => {
+    id = setTimeout(() => resolve(undefined), ms)
+  })
+  return Promise.race([p, timeout]).finally(() => clearTimeout(id))
+}
+
 const isWriting = (q: Question): q is WritingQuestion =>
   q.type === 'summarize-written-text' || q.type === 'write-essay' || q.type === 'summarize-spoken-text'
 
@@ -15,8 +25,8 @@ const isWriting = (q: Question): q is WritingQuestion =>
  */
 async function scoreWriting(q: WritingQuestion, text: string, settings: Settings): Promise<ScoreResult> {
   void settings
-  // If the word list cannot load (e.g. offline chunk failure), score without the spelling penalty.
-  const words = await loadWordList().catch(() => undefined)
+  // If the word list fails or stalls (offline, slow chunk fetch), score without the spelling penalty.
+  const words = await withTimeout(loadWordList(), WORDLIST_TIMEOUT_MS).catch(() => undefined)
   return scoreWritingBasic(q, text, words)
 }
 
