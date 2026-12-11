@@ -25,7 +25,7 @@ export const readingFillBlanks: ReadingFillBlanks[] = [
     difficulty: 2,
     passage:
       'Antibiotics have saved countless lives since their discovery, but their effectiveness is now under {{0}}. Bacteria reproduce so quickly that a few individuals with a natural {{1}} to a drug can survive treatment and pass that trait to their offspring. Each unnecessary prescription therefore increases the pressure for resistant strains to {{2}}. Doctors are encouraged to prescribe these drugs only when {{3}} and to ensure that patients complete the full course. Without such care, routine infections could once again become life-threatening.',
-    bank: ['threat', 'resistance', 'emerge', 'essential', 'immunity', 'reward', 'optional'],
+    bank: ['threat', 'resistance', 'emerge', 'essential', 'vaccine', 'reward', 'optional'],
     answers: ['threat', 'resistance', 'emerge', 'essential'],
   },
   {

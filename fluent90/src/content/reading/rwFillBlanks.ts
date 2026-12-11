@@ -26,8 +26,8 @@ export const rwFillBlanks: RwFillBlanks[] = [
       blank('confined', 'offered', 'invited', 'delivered'),
       blank('increased', 'collapsed', 'vanished', 'hesitated'),
       blank('standardise', 'complicate', 'dismiss', 'interrupt'),
-      blank('control', 'celebrate', 'inherit', 'imagine'),
-      blank('suppress', 'estimate', 'purchase', 'illustrate'),
+      blank('regulate', 'celebrate', 'inherit', 'imagine'),
+      blank('halt', 'estimate', 'purchase', 'illustrate'),
     ],
   },
   {
