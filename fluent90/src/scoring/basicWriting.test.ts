@@ -58,7 +58,7 @@ describe('scoreWritingBasic', () => {
     const r = scoreWritingBasic(swt, 'Coral reefs support many species.')
     expect(r.method).toBe('basic')
     expect(r.notice).toBe(BASIC_NOTICE)
-    expect(BASIC_NOTICE).toBe('Basic scoring — add an AI provider in Settings for detailed feedback')
+    expect(BASIC_NOTICE).toBe('Basic scoring is a rough heuristic — add an AI provider in Settings for a real assessment')
     expect(r.criteria.map((c) => [c.key, c.max])).toEqual([
       ['content', 4],
       ['form', 1],

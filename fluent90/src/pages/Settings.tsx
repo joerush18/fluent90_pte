@@ -104,11 +104,10 @@ export default function Settings() {
 
   /** Every change is saved straight away (to this browser's localStorage only). */
   function update(patch: Partial<SettingsT>) {
-    setS((prev) => {
-      const next = { ...prev, ...patch }
-      saveSettings(next)
-      return next
-    })
+    // Saved outside the state updater, which React may call twice (StrictMode) or defer.
+    const next = { ...s, ...patch }
+    setS(next)
+    saveSettings(next)
     setTestStatus(null)
   }
 
@@ -159,6 +158,7 @@ export default function Settings() {
 
   const hasKeys = !!(s.geminiKey || s.groqKey)
   const ollamaModel = s.ollamaModel?.trim() || DEFAULT_MODELS.ollama
+  const origin = window.location.origin
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -269,10 +269,19 @@ export default function Settings() {
                   <Code>{`ollama pull ${ollamaModel}`}</Code>
                 </li>
                 <li>
-                  Start Ollama so this page is allowed to talk to it:
+                  Quit the Ollama desktop app if it is running (it already holds the port and ignores this setting), then
+                  start Ollama so this page is allowed to talk to it. Allowing only this site is the narrower option:
+                  <Code>{`OLLAMA_ORIGINS=${origin} ollama serve`}</Code>
+                  or allow any site:
                   <Code>OLLAMA_ORIGINS=* ollama serve</Code>
+                  To keep using the desktop app instead, set <code className="font-mono">OLLAMA_ORIGINS</code> in its
+                  environment (macOS: <code className="font-mono">{`launchctl setenv OLLAMA_ORIGINS "${origin}"`}</code>, then
+                  restart the app).
                 </li>
-                <li>Press “Test connection”. Speaking is scored from the browser’s transcript.</li>
+                <li>
+                  Press “Test connection”. If the browser asks to allow this site to access devices on your local
+                  network, allow it. Speaking is scored from the browser’s transcript.
+                </li>
               </ol>
             </div>
           </div>

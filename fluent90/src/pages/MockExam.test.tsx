@@ -190,6 +190,24 @@ describe('MockExam', () => {
     expect(screen.getByRole('link', { name: /mock tests/i })).toHaveAttribute('href', '/mock')
   })
 
+  it('viewing a finished report never arms the leave warning', async () => {
+    const add = vi.spyOn(window, 'addEventListener')
+    await saveMockSession(session({ finishedAt: Date.now() }))
+    exam()
+    expect(await screen.findByRole('heading', { name: 'Score report' })).toBeInTheDocument()
+    expect(add.mock.calls.filter(([type]) => type === 'beforeunload')).toHaveLength(0)
+  })
+
+  it('an unfinished test does arm the leave warning', async () => {
+    const add = vi.spyOn(window, 'addEventListener')
+    await saveMockSession(session())
+    const user = userEvent.setup()
+    exam()
+    await resume(user)
+    await screen.findByRole('button', { name: 'Next' })
+    expect(add.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true)
+  })
+
   it('a full test cannot start without a microphone', async () => {
     await saveMockSession(session({ kind: 'full', begun: undefined }))
     const user = userEvent.setup()

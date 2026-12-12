@@ -66,7 +66,7 @@ describe('Writing screens', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }))
 
     expect(await screen.findByText('9 / 9')).toBeInTheDocument()
-    expect(screen.getByText('Basic scoring — add an AI provider in Settings for detailed feedback')).toBeInTheDocument()
+    expect(screen.getByText('Basic scoring is a rough heuristic — add an AI provider in Settings for a real assessment')).toBeInTheDocument()
     const breakdown = screen.getByRole('table')
     for (const label of ['Content', 'Form', 'Grammar', 'Vocabulary']) expect(within(breakdown).getByText(label)).toBeInTheDocument()
     expect(within(breakdown).getByText('1/1')).toBeInTheDocument()

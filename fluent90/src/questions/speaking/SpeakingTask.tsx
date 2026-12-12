@@ -104,7 +104,7 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
       {children}
 
       {recorder.state === 'error' && recorder.error ? (
-        <MicNotice error={recorder.error} onSkip={onSkip ?? (() => {})} onRetry={() => void recorder.start()} />
+        <MicNotice error={recorder.error} onSkip={onSkip} onRetry={() => void recorder.start()} />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

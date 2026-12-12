@@ -30,7 +30,8 @@ function unfence(text: string): string {
 
 /**
  * Validates a model's answer against the requested criteria. Every requested key
- * must be present and every score must lie in 0..max, otherwise the answer is
+ * must appear exactly once (extra unknown keys are ignored) and every score must
+ * lie in 0..max, otherwise the answer is
  * rejected (the caller retries once, then falls back to basic scoring).
  * Labels and maximums always come from our own definitions, never from the model.
  */
@@ -48,8 +49,10 @@ export function parseAiScoreResult(raw: unknown, criteria: AiCriterion[]): AiSco
   const { data } = parsed
   return {
     criteria: criteria.map((c) => {
-      const got = data.criteria.find((x) => x.key === c.key)
-      if (!got) throw new AiError(`the AI response is missing "${c.key}"`, 'invalid')
+      const matches = data.criteria.filter((x) => x.key === c.key)
+      if (matches.length === 0) throw new AiError(`the AI response is missing "${c.key}"`, 'invalid')
+      if (matches.length > 1) throw new AiError(`the AI response repeats "${c.key}"`, 'invalid')
+      const got = matches[0]
       if (!Number.isFinite(got.score) || got.score < 0 || got.score > c.max)
         throw new AiError(`the AI gave a score out of range for "${c.key}"`, 'invalid')
       return { key: c.key, label: c.label, score: Math.round(got.score), max: c.max, feedback: tidy(got.feedback) }

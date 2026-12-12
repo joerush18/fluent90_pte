@@ -12,11 +12,23 @@ export type AiErrorKind = 'timeout' | 'network' | 'rate-limit' | 'auth' | 'http'
 
 export class AiError extends Error {
   readonly kind: AiErrorKind
-  constructor(message: string, kind: AiErrorKind) {
+  /** Rate limit: how long the server asked us to wait (Retry-After), if it said. */
+  readonly retryAfterMs?: number
+  constructor(message: string, kind: AiErrorKind, retryAfterMs?: number) {
     super(message)
     this.name = 'AiError'
     this.kind = kind
+    this.retryAfterMs = retryAfterMs
   }
+}
+
+/** Retry-After as milliseconds: delta-seconds or an HTTP date; undefined if absent or unreadable. */
+export function parseRetryAfter(value: string | null, now = Date.now()): number | undefined {
+  if (!value) return undefined
+  const v = value.trim()
+  if (/^\d+(\.\d+)?$/.test(v)) return Number(v) * 1000
+  const at = Date.parse(v)
+  return Number.isNaN(at) ? undefined : Math.max(0, at - now)
 }
 
 export type RequestOptions = {
@@ -43,7 +55,12 @@ export async function requestJson(url: string, init: RequestInit, opts: RequestO
     if (!res.ok) {
       const hint = opts.statusHints?.[res.status]
       if (hint) throw new AiError(hint, 'http')
-      if (res.status === 429) throw new AiError(`${service} rate limit reached — wait a minute and try again`, 'rate-limit')
+      if (res.status === 429)
+        throw new AiError(
+          `${service} rate limit reached — wait a minute and try again`,
+          'rate-limit',
+          parseRetryAfter(res.headers.get('Retry-After')),
+        )
       if (res.status === 401 || res.status === 403)
         throw new AiError(`${service} rejected the request — check your API key in Settings`, 'auth')
       throw new AiError(`${service} returned HTTP ${res.status}`, 'http')

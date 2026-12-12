@@ -7,7 +7,7 @@ import type { CriterionScore, ScoreResult } from '../domain/types'
  * rough approximations meant to give useful practice feedback without an AI.
  */
 
-export const BASIC_NOTICE = 'Basic scoring — add an AI provider in Settings for detailed feedback'
+export const BASIC_NOTICE = 'Basic scoring is a rough heuristic — add an AI provider in Settings for a real assessment'
 
 type Key = 'content' | 'form' | 'development' | 'grammar' | 'range' | 'vocabulary' | 'spelling'
 

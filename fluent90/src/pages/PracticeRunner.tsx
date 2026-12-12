@@ -7,11 +7,19 @@ import { QUESTION_TYPES } from '../domain/questionTypes'
 import { SECTION_ACCENTS, SECTION_TITLES } from '../domain/sections'
 import type { Attempt, ProviderId, Question, QuestionTypeId, ScoreResult } from '../domain/types'
 import { QUESTION_VIEWS, isTypeReady } from '../questions/registry'
-import { scoreAttempt } from '../scoring/scoreAttempt'
+import { aiMaxWaitMs, scoreAttempt } from '../scoring/scoreAttempt'
 import { saveAttempt, saveRecording } from '../storage/attempts'
 import { loadSettings } from '../storage/settings'
 
 const DIFFICULTY = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
+
+/** "Scoring…" copy with the real worst case: Groq speaking is Whisper then scoring (two stages). */
+export function scoringMessage(provider: ProviderId, type: QuestionTypeId): string {
+  if (provider === 'none') return 'Scoring…'
+  const stages = provider === 'groq' && QUESTION_TYPES[type].scoring === 'speaking' ? 2 : 1
+  const minutes = Math.ceil(aiMaxWaitMs(stages) / 60_000)
+  return `Scoring with AI… usually a few seconds; if the provider is slow or busy, up to ${minutes} minutes.`
+}
 
 function BackLink() {
   return (
@@ -114,14 +122,15 @@ function Runner({ type, questions }: { type: QuestionTypeId; questions: Question
       </header>
 
       {/* Keyed by question: every question starts with fresh view, flow and result state. */}
-      <QuestionStage key={question.id} question={question} onNext={() => go(index + 1)} />
+      <QuestionStage key={question.id} question={question} onNext={total > 1 ? () => go(index + 1) : undefined} />
     </div>
   )
 }
 
 type Outcome = { response: unknown; result: ScoreResult; provider: ProviderId; recording?: Blob }
 
-function QuestionStage({ question, onNext }: { question: Question; onNext: () => void }) {
+/** onNext is left out when the type has only one question, so there is nowhere to go. */
+function QuestionStage({ question, onNext }: { question: Question; onNext?: () => void }) {
   const View = QUESTION_VIEWS[question.type]!
   const [round, setRound] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -198,7 +207,7 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
 
       {busy && (
         <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
-          {loadSettings().provider === 'none' ? 'Scoring…' : 'Scoring with AI… this can take up to a minute.'}
+          {scoringMessage(loadSettings().provider, question.type)}
         </p>
       )}
       {error && (
@@ -222,10 +231,14 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
             recording={outcome.recording}
             actions={
               <>
-                <Button onClick={tryAgain}>Try again</Button>
-                <Button variant="primary" onClick={onNext}>
-                  Next question
+                <Button variant={onNext ? 'secondary' : 'primary'} onClick={tryAgain}>
+                  Try again
                 </Button>
+                {onNext && (
+                  <Button variant="primary" onClick={onNext}>
+                    Next question
+                  </Button>
+                )}
               </>
             }
           />

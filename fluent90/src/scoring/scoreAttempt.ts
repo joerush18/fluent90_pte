@@ -1,6 +1,6 @@
 import { describeChart } from '../components/charts/ImageChart'
 import type { SpeakingQuestion, WritingQuestion } from '../content/schema'
-import { AiError, getProvider, type AiScoreRequest, type AiScoreResult, type ScoringProvider } from '../ai/provider'
+import { AI_TIMEOUT_MS, AiError, getProvider, type AiScoreRequest, type AiScoreResult, type ScoringProvider } from '../ai/provider'
 import { rubricFor } from '../ai/prompts'
 import { QUESTION_TYPES } from '../domain/questionTypes'
 import type { CriterionScore, Question, ScoreResult } from '../domain/types'
@@ -34,11 +34,29 @@ const failureNotice = (reason: string) => `AI scoring failed (${reason}) — sho
 /** AiError messages are fixed templates without secrets; anything else gets a generic reason. */
 const reasonOf = (e: unknown) => (e instanceof AiError ? e.message : 'unexpected error')
 
-/** Runs an AI call, retrying once on any failure. */
+/** Wait before retrying after HTTP 429: the server's Retry-After, else this, capped at RETRY_WAIT_MAX_MS. */
+export const RETRY_WAIT_DEFAULT_MS = 2000
+export const RETRY_WAIT_MAX_MS = 10_000
+
+/**
+ * Longest a scoring run can wait on the AI: each stage is one call, a capped
+ * rate-limit wait and one retry; Whisper + scoring is two stages.
+ */
+export const aiMaxWaitMs = (stages: 1 | 2) => stages * (2 * AI_TIMEOUT_MS + RETRY_WAIT_MAX_MS)
+
+/** Retrying these cannot help: a bad key or setting fails again, and a timeout would double the wait. */
+const NO_RETRY = new Set(['auth', 'config', 'timeout'])
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+/** Runs an AI call, retrying once on a failure that may be passing. */
 async function twice<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call()
-  } catch {
+  } catch (e) {
+    if (e instanceof AiError && NO_RETRY.has(e.kind)) throw e
+    if (e instanceof AiError && e.kind === 'rate-limit')
+      await sleep(Math.min(RETRY_WAIT_MAX_MS, e.retryAfterMs ?? RETRY_WAIT_DEFAULT_MS))
     return call()
   }
 }
@@ -172,7 +190,9 @@ async function scoreSpeaking(
   try {
     ai = await twice(() => (useAudio ? scoreAudioWith(provider, req, audio!) : provider.scoreText(req)))
   } catch (e) {
-    return { ...basic, notice: failureNotice(reasonOf(e)) }
+    // Whisper heard the answer better than the browser did: fall back on its transcript.
+    const fallback = whisper ? scoreSpeakingBasic(q, { ...input, transcript, speechRecognitionAvailable: true }) : basic
+    return { ...fallback, notice: failureNotice(reasonOf(e)) }
   }
 
   // As in basic scoring: a response with no relevant content gets nothing for delivery either.

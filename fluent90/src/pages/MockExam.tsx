@@ -387,7 +387,8 @@ function Exam({ id }: { id: string }) {
   const deadline = block?.timeLimitSec ? session?.sectionDeadlines[block.section] : undefined
   const remaining = useDeadline(deadline, onSectionTimeout)
 
-  const inProgress = ['intro', 'section', 'break', 'item', 'scoring'].includes(stage.name)
+  // A finished test has nothing to lose: re-opening its report must not warn on leave.
+  const inProgress = ['intro', 'section', 'break', 'item', 'scoring'].includes(stage.name) && session?.finishedAt == null
   useEffect(() => {
     if (!inProgress) return
     const warn = (e: BeforeUnloadEvent) => {

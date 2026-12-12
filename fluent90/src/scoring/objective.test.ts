@@ -102,3 +102,35 @@ describe('scoreObjective', () => {
     expect(() => scoreObjective(q, 'x')).toThrow('not an exact type: write-essay')
   })
 })
+
+describe('scoring robustness', () => {
+  const dont = { ...base, type: 'reading-fill-blanks', passage: '{{0}}', bank: [], answers: ["don't"] } as Question
+  const wfdQuote = { ...base, type: 'write-from-dictation', audio, sentence: "Students don't need a well-known \"guide\"" } as Question
+
+  it('curly apostrophes and quotes match straight ones', () => {
+    expect(normalizeWord('don’t')).toBe("don't")
+    expect(scoreObjective(dont, ['don’t']).total).toBe(1)
+    expect(scoreObjective(wfdQuote, 'students don’t need a well-known “guide”').total).toBe(6)
+  })
+  it('keeps hyphenated words whole', () => {
+    expect(normalizeWord('Well-known,')).toBe('well-known')
+    expect(scoreObjective(wfdQuote, "students don't need a well known guide").total).toBe(5)
+  })
+  it('collapses internal whitespace in blanks', () => {
+    const two = { ...base, type: 'reading-fill-blanks', passage: '{{0}}', bank: [], answers: ['ice cream'] } as Question
+    expect(scoreObjective(two, ['  ice \t  cream ']).total).toBe(1)
+  })
+  it('out-of-range MC index: never correct, counts as a wrong pick, never below 0', () => {
+    expect(scoreObjective(mcs, [99]).total).toBe(0)
+    expect(scoreObjective(mcs, -1).total).toBe(0)
+    expect(scoreObjective(mcm, [0, 1, 99]).total).toBe(1)
+    expect(scoreObjective(mcm, [99, 100]).total).toBe(0)
+  })
+  it('non-string WFD response scores 0 without throwing', () => {
+    for (const r of [42, null, undefined, ['the', 'students'], { text: 'the' }]) {
+      const out = scoreObjective(wfd, r)
+      expect(out.total).toBe(0)
+      expect(out.max).toBe(6)
+    }
+  })
+})

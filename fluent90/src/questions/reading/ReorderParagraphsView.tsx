@@ -6,6 +6,13 @@ import type { QuestionViewProps } from '../types'
 
 const MIME = 'text/x-fluent90-paragraph'
 
+/** The first few words of a paragraph, so each move button says which paragraph it moves. */
+export function excerpt(text: string, words = 6): string {
+  const all = text.trim().split(/\s+/)
+  const head = all.slice(0, words).join(' ').replace(/[,;:.]+$/, '')
+  return all.length > words ? `${head}…` : head
+}
+
 function move<T>(list: T[], from: number, to: number): T[] {
   const next = [...list]
   const [item] = next.splice(from, 1)
@@ -126,7 +133,7 @@ export default function ReorderParagraphsView({ question, strict, disabled, onSu
                       if (el) buttons.current.set(`${id}:${dir}`, el)
                       else buttons.current.delete(`${id}:${dir}`)
                     }}
-                    aria-label={`Move ${dir}, paragraph ${index + 1}`}
+                    aria-label={`Move ${dir}, paragraph ${index + 1}: ${excerpt(byId.get(id) ?? '')}`}
                     disabled={disabled || (dir === 'up' ? index === 0 : index === order.length - 1)}
                     onClick={() => moveTo(id, dir === 'up' ? index - 1 : index + 1, dir)}
                     onKeyDown={(e) => onKeyDown(e, id, index)}

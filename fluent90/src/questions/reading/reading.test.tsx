@@ -70,6 +70,13 @@ describe('Reading screens', () => {
     fireEvent.dragEnd(items[1], dt)
     expect(currentOrder(q.paragraphs)).toEqual([start[1], start[0], ...start.slice(2)])
 
+    // Each move button names its paragraph by its opening words.
+    const firstText = q.paragraphs.find((p) => p.id === currentOrder(q.paragraphs)[0])!.text
+    const opening = firstText.split(/\s+/).slice(0, 3).join(' ')
+    const down = within(paragraphItems()[0]).getByRole('button', { name: /move down/i })
+    expect(down.getAttribute('aria-label')).toContain(`paragraph 1: ${opening}`)
+    expect(down.getAttribute('aria-label')!.split(': ')[1].split(' ').length).toBeLessThanOrEqual(6)
+
     // Then solve it with the accessible Move up buttons.
     for (let i = 0; i < correct.length; i++) {
       let idx = currentOrder(q.paragraphs).indexOf(correct[i])
