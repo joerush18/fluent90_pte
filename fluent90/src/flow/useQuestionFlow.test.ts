@@ -16,6 +16,24 @@ function setup(over: Partial<{ typeId: QuestionTypeId; strict: boolean; hasAudio
 const tick = (s: number) => act(() => { vi.advanceTimersByTime(s * 1000) })
 
 describe('useQuestionFlow', () => {
+  it('holdResponse keeps the response countdown at full length until released', () => {
+    const onAutoSubmit = vi.fn()
+    let hold = true
+    const { result, rerender } = renderHook(() =>
+      useQuestionFlow({ typeId: 'answer-short-question', strict: false, hasAudio: false, onAutoSubmit, holdResponse: hold }),
+    )
+    tick(3) // prep
+    expect(result.current.phase).toBe('responding')
+    tick(5) // e.g. a permission prompt
+    expect(result.current.remainingSec).toBe(10)
+    hold = false
+    rerender()
+    tick(4)
+    expect(result.current.remainingSec).toBe(6)
+    tick(6)
+    expect(onAutoSubmit).toHaveBeenCalledTimes(1)
+  })
+
   it('relaxed RA: prep 35 -> responding 40 -> submitted, skipPrep jumps to responding', () => {
     const { result, onAutoSubmit } = setup()
     expect(result.current.phase).toBe('prep')

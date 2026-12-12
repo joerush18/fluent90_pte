@@ -3,9 +3,11 @@ import type { RecorderError } from '../../audio/useRecorder'
 export interface MicNoticeProps {
   error: RecorderError
   onSkip: () => void
+  /** Offered when the mic is busy: try to open it again. */
+  onRetry?: () => void
 }
 
-export default function MicNotice({ error, onSkip }: MicNoticeProps) {
+export default function MicNotice({ error, onSkip, onRetry }: MicNoticeProps) {
   return (
     <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
       {error === 'denied' && (
@@ -30,6 +32,11 @@ export default function MicNotice({ error, onSkip }: MicNoticeProps) {
       )}
       {error === 'unsupported' && (
         <p className="font-semibold">This browser can't record audio — use Chrome or Edge</p>
+      )}
+      {error === 'busy' && onRetry && (
+        <button type="button" onClick={onRetry} className="mr-2 mt-3 rounded-md border border-amber-600 px-3 py-1.5 font-medium text-amber-800 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-500/20">
+          Try again
+        </button>
       )}
       <button type="button" onClick={onSkip} className="mt-3 rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700">
         Skip question

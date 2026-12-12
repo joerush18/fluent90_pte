@@ -9,6 +9,11 @@ export interface FlowOptions {
   strict: boolean
   hasAudio: boolean
   onAutoSubmit: () => void
+  /**
+   * While true, the response countdown waits at its full length (speaking: until
+   * recording has really started, so a permission prompt or the beep costs no time).
+   */
+  holdResponse?: boolean
 }
 
 export interface FlowState {
@@ -37,7 +42,7 @@ function firstPhase(typeId: QuestionTypeId, hasAudio: boolean): FlowPhase {
   return hasAudio ? 'listening' : afterListening(typeId)
 }
 
-export function useQuestionFlow({ typeId, strict, hasAudio, onAutoSubmit }: FlowOptions): FlowState {
+export function useQuestionFlow({ typeId, strict, hasAudio, onAutoSubmit, holdResponse = false }: FlowOptions): FlowState {
   const [state, setState] = useState(() => {
     const phase = firstPhase(typeId, hasAudio)
     return { phase, remainingSec: durationFor(typeId, phase), runId: 0 }
@@ -56,6 +61,7 @@ export function useQuestionFlow({ typeId, strict, hasAudio, onAutoSubmit }: Flow
   useEffect(() => {
     const total = durationFor(typeId, phase)
     if (total == null || (phase !== 'prep' && phase !== 'responding')) return
+    if (phase === 'responding' && holdResponse) return
     let remaining = total
     const id = setInterval(() => {
       remaining -= 1
@@ -72,7 +78,7 @@ export function useQuestionFlow({ typeId, strict, hasAudio, onAutoSubmit }: Flow
       }
     }, 1000)
     return () => clearInterval(id)
-  }, [typeId, phase, runId, go])
+  }, [typeId, phase, runId, go, holdResponse])
 
   return {
     phase,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useRecorder, type RecordingTake } from '../../audio/useRecorder'
 import MicNotice from '../../components/flow/MicNotice'
 import RecorderBox from '../../components/flow/RecorderBox'
@@ -44,12 +44,8 @@ export function toResponse(take: RecordingTake): SpeakingResponse {
 export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSkip, audio, children }: Props) {
   const responseSec = TIMINGS[typeId].responseSec ?? 40
   const recorder = useRecorder({ maxSec: responseSec, stopOnSilenceSec: SILENCE_STOP_SEC })
-  const [stopRequested, setStopRequested] = useState(false)
-  const stopRef = useRef(() => {})
-  stopRef.current = () => {
-    setStopRequested(true)
-    recorder.stop()
-  }
+  const stopRef = useRef(recorder.stop)
+  stopRef.current = recorder.stop
   const started = useRef(false)
   const submitted = useRef(false)
   const onSubmitRef = useRef(onSubmit)
@@ -61,6 +57,8 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
     hasAudio: audio != null,
     // Response time is over: stop recording; submission follows once the take is ready.
     onAutoSubmit: () => stopRef.current(),
+    // The response time starts when recording really starts, not while the mic opens or the beep plays.
+    holdResponse: recorder.state === 'idle',
   })
   const { phase } = flow
 
@@ -80,7 +78,8 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
   }, [take])
 
   const elapsed = phase === 'responding' ? responseSec - (flow.remainingSec ?? 0) : responseSec
-  const stopping = stopRequested && recorder.state === 'recording'
+  // Any stop (Submit, time up, 3 s of silence) hides Submit while the take is collected.
+  const stopping = recorder.stopping
 
   return (
     <div className="space-y-6">
@@ -88,7 +87,7 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
       {children}
 
       {recorder.state === 'error' && recorder.error ? (
-        <MicNotice error={recorder.error} onSkip={onSkip ?? (() => {})} />
+        <MicNotice error={recorder.error} onSkip={onSkip ?? (() => {})} onRetry={() => void recorder.start()} />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,7 +123,7 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
           )}
           {phase === 'responding' && recorder.state === 'recording' && !stopping && !disabled && (
             <div className="flex justify-end">
-              <Button variant="primary" className="min-w-32" onClick={() => stopRef.current()}>
+              <Button variant="primary" className="min-w-32" onClick={() => recorder.stop()}>
                 Submit
               </Button>
             </div>

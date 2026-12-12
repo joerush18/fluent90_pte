@@ -25,7 +25,7 @@ export function isSpeechRecognitionSupported(): boolean {
 }
 
 /** Errors after which restarting is pointless (blocked, no mic, offline). */
-const FATAL = new Set(['not-allowed', 'audio-capture', 'network', 'service-not-allowed'])
+const FATAL = new Set(['not-allowed', 'audio-capture', 'network', 'service-not-allowed', 'language-not-supported'])
 
 /** How long finish() waits for the last results after stop(). */
 const FINISH_TIMEOUT_MS = 2000

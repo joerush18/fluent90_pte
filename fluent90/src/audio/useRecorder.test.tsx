@@ -84,4 +84,54 @@ describe('MicNotice', () => {
     expect(screen.getByText('Your microphone is busy')).toBeInTheDocument()
     expect(screen.queryByText(/Chrome or Edge/)).not.toBeInTheDocument()
   })
+  it('busy offers Try again, which calls onRetry', () => {
+    const onRetry = vi.fn()
+    render(<MicNotice error="busy" onSkip={() => {}} onRetry={onRetry} />)
+    screen.getByRole('button', { name: 'Try again' }).click()
+    expect(onRetry).toHaveBeenCalled()
+  })
+})
+
+describe('useRecorder stop while recognition finishes', () => {
+  it('a second stop() does not abort recognition: a late final result is kept', async () => {
+    class MR {
+      state = 'inactive'; mimeType = 'audio/webm'
+      ondataavailable: unknown; onstop: (() => void) | null = null
+      start() { this.state = 'recording' }
+      stop() { this.state = 'inactive'; this.onstop?.() }
+      static isTypeSupported() { return true }
+    }
+    class Rec {
+      static last: Rec
+      continuous = false; interimResults = false; lang = ''
+      onresult: ((e: unknown) => void) | null = null
+      onerror: ((e: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      aborted = false
+      constructor() { Rec.last = this }
+      start() {}
+      stop() {}
+      abort() { this.aborted = true }
+    }
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+      configurable: true,
+    })
+    vi.stubGlobal('MediaRecorder', MR)
+    vi.stubGlobal('SpeechRecognition', Rec)
+    const { result } = renderHook(() => useRecorder({ maxSec: 40 }))
+    await act(async () => { await result.current.start() })
+    expect(result.current.state).toBe('recording')
+    act(() => { result.current.stop() })
+    expect(result.current.stopping).toBe(true)
+    act(() => { result.current.stop() }) // e.g. the response timer ending just after Submit
+    expect(Rec.last.aborted).toBe(false)
+    await act(async () => {
+      Rec.last.onresult?.({ resultIndex: 0, results: [{ isFinal: true, length: 1, 0: { transcript: 'the last words', confidence: 0.9 } }] })
+      Rec.last.onend?.()
+      await Promise.resolve()
+    })
+    expect(result.current.take?.transcript).toBe('the last words')
+    expect(result.current.stopping).toBe(false)
+  })
 })

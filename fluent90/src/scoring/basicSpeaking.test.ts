@@ -118,6 +118,15 @@ describe('scoreSpeakingBasic', () => {
     expect(scoreSpeakingBasic({ ...ASQ, acceptedAnswers: ['seven', '7'] }, said('7')).total).toBe(1)
   })
 
+  it('ASQ tolerates times like 11:00 and simple plurals', () => {
+    const eleven = { ...ASQ, acceptedAnswers: ['eleven', '11'] }
+    expect(scoreSpeakingBasic(eleven, said('at 11:00')).total).toBe(1)
+    expect(scoreSpeakingBasic(eleven, said('11:30')).total).toBe(0)
+    expect(scoreSpeakingBasic(ASQ, said('thermometers')).total).toBe(1)
+    expect(scoreSpeakingBasic({ ...ASQ, acceptedAnswers: ['atlas'] }, said('an atlases')).total).toBe(1)
+    expect(scoreSpeakingBasic({ ...ASQ, acceptedAnswers: ['heart'] }, said('the heart')).total).toBe(1)
+  })
+
   it('key-point content for DI', () => {
     const r = scoreSpeakingBasic(DI, said('First the water is boiled, then the tea leaves steep, and finally the tea is poured.'))
     expect(crit(r, 'content')).toMatchObject({ score: 5, max: 5 })

@@ -71,7 +71,7 @@ describe('startRecognition', () => {
     await expect(p).resolves.toMatchObject({ transcript: 'late words', confidences: [0.7] })
   })
 
-  it.each(['not-allowed', 'audio-capture', 'network', 'service-not-allowed'])('does not restart after fatal error %s', async (error) => {
+  it.each(['not-allowed', 'audio-capture', 'network', 'service-not-allowed', 'language-not-supported'])('does not restart after fatal error %s', async (error) => {
     const r = startRecognition(() => {})!
     const rec = FakeRec.instances[0]
     rec.onerror?.({ error })

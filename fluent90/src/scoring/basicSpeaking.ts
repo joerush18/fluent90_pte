@@ -99,11 +99,16 @@ function expectedSec(q: SpeakingQuestion): number {
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
 
-/** Spoken-answer check for ASQ: an accepted answer appears as whole words. */
+/** ASQ normalisation: "11:00" → "11", other internal colons removed ("11:30" → "1130"). */
+const asqWords = (s: string) =>
+  words(s.replace(/(\d+):00\b/g, '$1')).map((w) => w.replace(/:/g, '')).filter(Boolean)
+
+/** Spoken-answer check for ASQ: an accepted answer (or its simple -s/-es plural) appears as whole words. */
 function mentions(transcript: string, answer: string): boolean {
-  const said = ` ${words(transcript).join(' ')} `
-  const target = words(answer).join(' ')
-  return target !== '' && said.includes(` ${target} `)
+  const said = ` ${asqWords(transcript).join(' ')} `
+  const target = asqWords(answer).join(' ')
+  if (!target) return false
+  return [target, `${target}s`, `${target}es`].some((t) => said.includes(` ${t} `))
 }
 
 export function scoreSpeakingBasic(q: SpeakingQuestion, input: SpeakingResponse): ScoreResult {

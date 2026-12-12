@@ -31,6 +31,8 @@ export interface RecorderApi {
   stop(): void
   blob?: Blob
   take?: RecordingTake
+  /** A stop has been requested and the take (recognition results) is still being collected. */
+  stopping: boolean
   liveTranscript: string
   level: number
 }
@@ -49,6 +51,7 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
   const [take, setTake] = useState<RecordingTake>()
   const [liveTranscript, setLiveTranscript] = useState('')
   const [level, setLevel] = useState(0)
+  const [stopping, setStopping] = useState(false)
 
   const optsRef = useRef(opts)
   optsRef.current = opts
@@ -56,11 +59,19 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
   const recorderRef = useRef<MediaRecorder | null>(null)
   const cleanupRef = useRef<() => void>(() => {})
   const startToken = useRef(0)
+  /** True from the first stop() until the take is ready: later stops must not abort recognition's final flush. */
+  const pendingTake = useRef(false)
 
   const stop = useCallback(() => {
+    if (pendingTake.current) return
     const r = recorderRef.current
-    if (r && r.state !== 'inactive') r.stop() // onstop releases resources
-    else cleanupRef.current()
+    if (r && r.state !== 'inactive') {
+      pendingTake.current = true
+      if (mounted.current) setStopping(true)
+      r.stop() // onstop releases resources and collects the take
+    } else if (!r) {
+      cleanupRef.current() // nothing was recording: just make sure nothing is left open
+    }
   }, [])
 
   const start = useCallback(async () => {
@@ -72,6 +83,8 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
       return fail('unsupported')
     }
     cleanupRef.current()
+    pendingTake.current = false
+    setStopping(false)
     const token = ++startToken.current
     const current = () => mounted.current && token === startToken.current
     // The beep plays before the mic opens, so it is neither recorded nor mistaken for speech.
@@ -141,6 +154,8 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
       release(false)
       void finishing.then((rec) => {
         if (!current()) return
+        pendingTake.current = false
+        setStopping(false)
         setTake({
           blob: new Blob(chunks, { type }),
           transcript: rec?.transcript ?? '',
@@ -165,6 +180,7 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
         const buf = new Float32Array(analyser.fftSize)
         const levels: number[] = []
         metered = true
+        let silenceStopped = false
         meterId = setInterval(() => {
           analyser.getFloatTimeDomainData(buf)
           let sum = 0
@@ -175,7 +191,11 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
           tracker.push(rms)
           if (mounted.current) setLevel(rms)
           const silenceSec = optsRef.current.stopOnSilenceSec
-          if (silenceSec && tracker.heardSpeech && detectSilence(levels, SAMPLE_MS, SILENCE_THRESHOLD, silenceSec)) stop()
+          if (!silenceStopped && silenceSec && tracker.heardSpeech && detectSilence(levels, SAMPLE_MS, SILENCE_THRESHOLD, silenceSec)) {
+            silenceStopped = true
+            if (meterId) clearInterval(meterId)
+            stop()
+          }
         }, SAMPLE_MS)
       } catch {
         metered = false /* metering is best-effort */
@@ -208,5 +228,5 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; b
     }
   }, [])
 
-  return { state, error, start, stop, blob: take?.blob, take, liveTranscript, level }
+  return { state, error, start, stop, blob: take?.blob, take, stopping, liveTranscript, level }
 }
