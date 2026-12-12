@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import GeminiVoicePrompt from '../components/onboarding/GeminiVoicePrompt'
 import Button from '../components/ui/Button'
 import { getQuestions } from '../content'
 import { questionTitle } from '../content/questionTitle'
@@ -9,9 +10,24 @@ import { SECTION_ACCENTS, SECTION_TITLES } from '../domain/sections'
 import type { QuestionTypeId } from '../domain/types'
 import { isTypeReady } from '../questions/registry'
 import { listAttempts } from '../storage/attempts'
+import { loadSettings } from '../storage/settings'
 import { BackLink, DIFFICULTY, practicePath } from './PracticeRunner'
 
 /** Best score (%) per question id, from practice attempts saved in this browser. */
+const VOICE_PROMPT_KEY = 'fluent90.voicePromptDismissed'
+
+/** True when the module plays recordings and the Gemini voice is not ready (switch off or no key). */
+function needsVoicePrompt(questions: object[]): boolean {
+  if (!questions.some((q) => 'audio' in q)) return false
+  const s = loadSettings()
+  if (s.geminiVoice && s.geminiKey?.trim()) return false
+  try {
+    return sessionStorage.getItem(VOICE_PROMPT_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
 async function bestByQuestion(type: QuestionTypeId): Promise<Record<string, number>> {
   const best: Record<string, number> = {}
   for (const a of await listAttempts({ type })) {
@@ -48,6 +64,16 @@ function Module({ type }: { type: QuestionTypeId }) {
   const questions = ready ? getQuestions(type) : []
   const navigate = useNavigate()
   const [best, setBest] = useState<Record<string, number>>({})
+  const [voicePrompt, setVoicePrompt] = useState(() => needsVoicePrompt(questions))
+
+  function dismissVoicePrompt() {
+    try {
+      sessionStorage.setItem(VOICE_PROMPT_KEY, '1') // once per visit, so it does not nag on every module
+    } catch {
+      // storage unavailable: just close it
+    }
+    setVoicePrompt(false)
+  }
 
   useEffect(() => {
     let live = true
@@ -133,6 +159,7 @@ function Module({ type }: { type: QuestionTypeId }) {
       ) : (
         <p className="text-slate-600 dark:text-slate-400">This question type is not available right now. Try another question type.</p>
       )}
+      {voicePrompt && <GeminiVoicePrompt onSetUp={() => navigate('/settings')} onDismiss={dismissVoicePrompt} />}
     </div>
   )
 }

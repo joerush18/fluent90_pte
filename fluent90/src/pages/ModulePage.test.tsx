@@ -81,3 +81,38 @@ describe('ModulePage', () => {
     expect(screen.getByRole('link', { name: 'All question types' })).toHaveAttribute('href', '/practice')
   })
 })
+
+describe('Gemini voice popup', () => {
+  afterEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  it('asks to set up the Gemini voice when a module with recordings opens without it', async () => {
+    const user = userEvent.setup()
+    at('/practice/write-from-dictation')
+    const dialog = screen.getByRole('dialog', { name: 'Hear recordings with the Gemini voice?' })
+    expect(within(dialog).getByRole('button', { name: 'Set up Gemini voice' })).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Set up Gemini voice' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/settings')
+  })
+
+  it('remembers "Use browser voice" for the rest of the visit', async () => {
+    const user = userEvent.setup()
+    const { unmount } = at('/practice/write-from-dictation')
+    await user.click(screen.getByRole('button', { name: 'Use browser voice' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    at('/practice/repeat-sentence')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('stays away from modules without recordings and once the voice is set up', () => {
+    const { unmount } = at('/practice/read-aloud')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: true, geminiKey: 'k' }))
+    at('/practice/write-from-dictation')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
