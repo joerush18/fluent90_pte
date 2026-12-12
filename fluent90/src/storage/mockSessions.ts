@@ -11,6 +11,8 @@ export type MockSession = {
   sectionDeadlines: Record<string, number>
   /** Set once the mic check and introduction are done; a refresh after this offers "Resume test". */
   begun?: boolean
+  /** Full test: the optional break after Reading is still to be offered (survives a refresh). */
+  breakPending?: boolean
 }
 
 export async function saveMockSession(s: MockSession): Promise<void> {

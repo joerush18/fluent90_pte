@@ -3,7 +3,7 @@ import { QUESTION_TYPES } from '../domain/questionTypes'
 import type { Attempt, QuestionTypeId } from '../domain/types'
 import { assembleMock } from './assemble'
 import { FULL_BLUEPRINT, blueprintFor } from './blueprint'
-import { estimateScores } from './estimate'
+import { MISSING_NOTICE, estimateScores, sessionAttempts } from './estimate'
 
 /** Small deterministic PRNG (mulberry32). */
 function seeded(seed: number) {
@@ -100,5 +100,26 @@ describe('estimateScores', () => {
       attempt('summarize-written-text', 0.5, [['grammar', 0, 2]]),
     ])
     expect(r.enabling).toEqual({ grammar: 50, spelling: 10, oral_fluency: 90, pronunciation: 10 })
+  })
+})
+
+describe('sessionAttempts', () => {
+  it('a missing attempt counts as 0 in the estimate', () => {
+    const ids = getQuestions('reading-mc-single').slice(0, 3).map((q) => q.id)
+    const session = { id: 's', kind: 'reading' as const, itemIds: ids, currentIndex: 3, startedAt: 0, sectionDeadlines: {} }
+    const full = (qid: string, pending?: true): Attempt => ({
+      ...attempt('reading-mc-single', 1),
+      questionId: qid,
+      mockSessionId: 's',
+      ...(pending ? { pending } : {}),
+    })
+    // Item 3 has only a pending record (never scored): it counts as 0 too.
+    const list = sessionAttempts(session, [full(ids[0]), full(ids[1]), full(ids[2], true)])
+    expect(list.map((a) => a.questionId)).toEqual(ids)
+    expect(list[2].result).toMatchObject({ total: 0, notice: MISSING_NOTICE })
+    // (1 + 1 + 0) / 3 → 10 + 80 × 2/3 = 63
+    expect(estimateScores(list).skills.reading).toBe(63)
+    // Items the test never reached are not counted.
+    expect(sessionAttempts({ ...session, currentIndex: 2 }, [full(ids[0])])).toHaveLength(2)
   })
 })

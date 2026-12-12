@@ -3,7 +3,7 @@ import { getQuestion } from '../../content'
 import { QUESTION_TYPES } from '../../domain/questionTypes'
 import { SECTIONS } from '../../domain/sections'
 import type { Attempt, Skill } from '../../domain/types'
-import { ENABLING, SKILLS, estimateScores } from '../../mock/estimate'
+import { ENABLING, SKILLS, estimateScores, sessionAttempts } from '../../mock/estimate'
 import { MOCK_KINDS } from '../../mock/blueprint'
 import type { MockSession } from '../../storage/mockSessions'
 
@@ -12,17 +12,6 @@ const SKILL_LABELS: Record<Skill, string> = {
   writing: 'Writing',
   reading: 'Reading',
   listening: 'Listening',
-}
-
-/** The latest attempt per question of this session, in test order. */
-export function sessionAttempts(session: MockSession, attempts: Attempt[]): Map<string, Attempt> {
-  const byQ = new Map<string, Attempt>()
-  for (const a of attempts) {
-    if (a.mockSessionId !== session.id) continue
-    const prev = byQ.get(a.questionId)
-    if (!prev || a.createdAt >= prev.createdAt) byQ.set(a.questionId, a)
-  }
-  return byQ
 }
 
 function duration(ms: number): string {
@@ -46,8 +35,9 @@ function Bar({ label, value }: { label: string; value: number | null }) {
 }
 
 export default function ScoreReport({ session, attempts }: { session: MockSession; attempts: Attempt[] }) {
-  const mine = sessionAttempts(session, attempts)
-  const est = estimateScores([...mine.values()])
+  const list = sessionAttempts(session, attempts)
+  const mine = new Map(list.map((a) => [a.questionId, a]))
+  const est = estimateScores(list)
   const kindTitle = MOCK_KINDS.find((k) => k.kind === session.kind)?.title ?? 'Mock test'
   const rows = session.itemIds.map((id, i) => ({ i, q: getQuestion(id), a: mine.get(id) }))
 

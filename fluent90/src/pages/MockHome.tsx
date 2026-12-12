@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
-import { sessionAttempts } from '../components/exam/ScoreReport'
 import { assembleMock } from '../mock/assemble'
 import { MOCK_KINDS, blueprintFor, type MockKind } from '../mock/blueprint'
-import { estimateScores } from '../mock/estimate'
+import { estimateScores, sessionAttempts } from '../mock/estimate'
 import type { Attempt } from '../domain/types'
 import { listAttempts } from '../storage/attempts'
 import { getUnfinishedMockSession, listMockSessions, saveMockSession, type MockSession } from '../storage/mockSessions'
@@ -42,7 +41,7 @@ export default function MockHome() {
         setPast(
           sessions
             .filter((s) => s.finishedAt != null)
-            .map((s) => ({ session: s, overall: estimateScores([...sessionAttempts(s, attempts).values()]).overall })),
+            .map((s) => ({ session: s, overall: estimateScores(sessionAttempts(s, attempts)).overall })),
         )
       } catch {
         /* storage unavailable: nothing to list */

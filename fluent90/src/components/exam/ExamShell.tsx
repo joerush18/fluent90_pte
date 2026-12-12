@@ -46,7 +46,7 @@ export default function ExamShell({ title, remainingSec, position, next, status,
   useForceLight()
   const [confirming, setConfirming] = useState(false)
 
-  // A question change (or the clock running out) closes any open dialog.
+  // The dialog belongs to one question: it closes when the question changes or Next is disabled.
   const positionKey = position ? `${position.n}/${position.total}` : ''
   useEffect(() => setConfirming(false), [positionKey, next?.disabled])
 

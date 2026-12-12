@@ -57,6 +57,11 @@ export type Attempt = {
   type: QuestionTypeId
   mode: 'practice' | 'mock'
   mockSessionId?: string
+  /**
+   * Mock exam: saved as soon as the answer is given, before scoring finishes; `result` is a
+   * placeholder until then. listAttempts() leaves these out unless asked.
+   */
+  pending?: true
   response: unknown
   result: ScoreResult
   provider: ProviderId

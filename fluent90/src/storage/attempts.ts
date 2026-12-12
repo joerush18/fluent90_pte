@@ -6,13 +6,15 @@ export async function saveAttempt(a: Attempt): Promise<void> {
 }
 
 export async function listAttempts(
-  filter?: { type?: QuestionTypeId; mode?: 'practice' | 'mock' },
+  filter?: { type?: QuestionTypeId; mode?: 'practice' | 'mock'; includePending?: boolean },
 ): Promise<Attempt[]> {
   const db = await getDb()
   let all: Attempt[] = filter?.type
     ? await db.getAllFromIndex('attempts', 'byType', filter.type)
     : await db.getAll('attempts')
   if (filter?.mode) all = all.filter((a) => a.mode === filter.mode)
+  // Answers still waiting for their score are not results yet.
+  if (!filter?.includePending) all = all.filter((a) => !a.pending)
   return all.sort((x, y) => y.createdAt - x.createdAt)
 }
 

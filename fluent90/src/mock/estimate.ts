@@ -1,5 +1,7 @@
+import { getQuestion } from '../content'
 import { QUESTION_TYPES } from '../domain/questionTypes'
 import type { Attempt, Skill } from '../domain/types'
+import type { MockSession } from '../storage/mockSessions'
 
 export const SKILLS: Skill[] = ['speaking', 'writing', 'reading', 'listening']
 
@@ -65,4 +67,40 @@ export function estimateScores(attempts: Attempt[]): ScoreEstimate {
   const overall = covered.length ? Math.round(covered.reduce((x, y) => x + y, 0) / covered.length) : 10
   const enabling = Object.fromEntries(Object.entries(crit).map(([k, { sum, n }]) => [k, scale(sum / n)]))
   return { overall, skills, enabling }
+}
+
+export const MISSING_NOTICE = 'No scored answer was saved for this question, so it counts as 0.'
+
+/**
+ * The attempts a session's report is built from, in test order: the latest scored attempt
+ * per question, and a 0 for every question the test got past (before `currentIndex`) that
+ * has none, so a lost answer lowers the estimate instead of silently dropping out of it.
+ */
+export function sessionAttempts(session: MockSession, attempts: Attempt[]): Attempt[] {
+  const byQ = new Map<string, Attempt>()
+  for (const a of attempts) {
+    if (a.mockSessionId !== session.id || a.pending) continue
+    const prev = byQ.get(a.questionId)
+    if (!prev || a.createdAt >= prev.createdAt) byQ.set(a.questionId, a)
+  }
+  const answered = session.itemIds.slice(0, Math.min(session.currentIndex, session.itemIds.length))
+  const out: Attempt[] = []
+  for (const qid of answered) {
+    const found = byQ.get(qid)
+    const q = getQuestion(qid)
+    if (found) out.push(found)
+    else if (q)
+      out.push({
+        id: `missing:${session.id}:${qid}`,
+        questionId: qid,
+        type: q.type,
+        mode: 'mock',
+        mockSessionId: session.id,
+        response: null,
+        result: { method: 'basic', criteria: [], total: 0, max: 1, notice: MISSING_NOTICE },
+        provider: 'none',
+        createdAt: 0,
+      })
+  }
+  return out
 }

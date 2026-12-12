@@ -3,6 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
+const scoring = vi.hoisted(() => ({ gate: Promise.resolve() as Promise<unknown> }))
+vi.mock('../scoring/scoreAttempt', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../scoring/scoreAttempt')>()
+  return {
+    scoreAttempt: (...args: Parameters<typeof actual.scoreAttempt>) => scoring.gate.then(() => actual.scoreAttempt(...args)),
+  }
+})
+
 vi.mock('../audio/tts', () => ({
   speak: vi.fn(() => Promise.resolve()),
   speakDialogue: vi.fn(() => Promise.resolve()),
@@ -11,7 +19,9 @@ vi.mock('../audio/tts', () => ({
 
 import { writeFromDictation } from '../content/listening/writeFromDictation'
 import { readingMcSingle } from '../content/reading/readingMcSingle'
-import { listAttempts } from '../storage/attempts'
+import { readAloud } from '../content/speaking/readAloud'
+import type { Attempt } from '../domain/types'
+import { listAttempts, saveAttempt } from '../storage/attempts'
 import { resetDbForTests } from '../storage/db'
 import { getMockSession, saveMockSession, type MockSession } from '../storage/mockSessions'
 import MockExam from './MockExam'
@@ -55,6 +65,7 @@ async function next(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeEach(async () => {
+  scoring.gate = Promise.resolve()
   await resetDbForTests()
   localStorage.clear()
 })
@@ -199,6 +210,88 @@ describe('MockExam', () => {
     expect(await screen.findByText('Question 1 of 1')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent('43:00')
     expect((await getMockSession('s1'))!.sectionDeadlines.listening).toBeTypeOf('number')
+  })
+})
+
+describe('MockExam: pending scores', () => {
+  const pendingAttempt = (qid: string, response: unknown): Attempt => ({
+    id: `p-${qid}`,
+    questionId: qid,
+    type: 'reading-mc-single',
+    mode: 'mock',
+    mockSessionId: 's1',
+    response,
+    result: { method: 'basic', criteria: [], total: 0, max: 0 },
+    pending: true,
+    provider: 'none',
+    createdAt: Date.now(),
+  })
+
+  it.each([
+    ['all answered, refreshed while scoring', {}],
+    ['already finished', { finishedAt: Date.now() }],
+  ])('a pending attempt left by a refresh is re-scored when the report opens (%s)', async (_label, over) => {
+    await saveMockSession(session({ itemIds: [mcs[0].id, mcs[1].id], currentIndex: 2, ...over }))
+    await saveAttempt(pendingAttempt(mcs[0].id, [mcs[0].answers[0]]))
+    // mcs[1] has no attempt at all: it counts as 0.
+    exam()
+    expect(await screen.findByRole('heading', { name: 'Score report' })).toBeInTheDocument()
+    const [a] = await listAttempts({ mode: 'mock', includePending: true })
+    expect(a.pending).toBeUndefined()
+    expect(a.result.total).toBe(1)
+    // Reading: 1/1 and a missing 0 → 50 (not 90 from the scored item alone).
+    expect(within(screen.getByRole('group', { name: 'Overall score' })).getByText('50')).toBeInTheDocument()
+    expect((await getMockSession('s1'))!.finishedAt).toBeTypeOf('number')
+  })
+
+  it('finishedAt is not set while scores are pending', async () => {
+    let release!: () => void
+    scoring.gate = new Promise<void>((r) => (release = r))
+    await saveMockSession(session({ itemIds: [mcs[0].id] }))
+    const user = userEvent.setup()
+    exam()
+    await resume(user)
+    await user.click(screen.getByLabelText(correctOption(0)))
+    await next(user)
+    expect(await screen.findByText('Scoring your test…')).toBeInTheDocument()
+
+    // The answer is saved right away, marked pending; normal readers do not see it.
+    const saved = await listAttempts({ mode: 'mock', includePending: true })
+    expect(saved).toHaveLength(1)
+    expect(saved[0].pending).toBe(true)
+    expect(await listAttempts({ mode: 'mock' })).toHaveLength(0)
+    const s = (await getMockSession('s1'))!
+    expect(s.finishedAt).toBeUndefined()
+    expect(s.currentIndex).toBe(1)
+
+    release()
+    expect(await screen.findByRole('heading', { name: 'Score report' })).toBeInTheDocument()
+    expect((await getMockSession('s1'))!.finishedAt).toBeTypeOf('number')
+    const [done] = await listAttempts({ mode: 'mock' })
+    expect(done.id).toBe(saved[0].id)
+    expect(done.result.total).toBe(1)
+  })
+})
+
+describe('MockExam: resume extras', () => {
+  it('resuming a full test with speaking ahead checks the microphone first', async () => {
+    await saveMockSession(session({ kind: 'full', itemIds: [readAloud[0].id], sectionDeadlines: {} }))
+    exam()
+    expect(await screen.findByRole('heading', { name: 'Microphone check' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Resume test' })).toBeNull()
+  })
+
+  it('a break still owed after a refresh is offered again', async () => {
+    await saveMockSession(
+      session({ kind: 'full', itemIds: [mcs[0].id, writeFromDictation[0].id], currentIndex: 1, breakPending: true }),
+    )
+    const user = userEvent.setup()
+    exam()
+    await resume(user)
+    expect(screen.getByRole('heading', { name: 'Optional break' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Skip break' }))
+    expect(await screen.findByRole('heading', { name: 'Listening' })).toBeInTheDocument()
+    expect((await getMockSession('s1'))!.breakPending).toBe(false)
   })
 })
 

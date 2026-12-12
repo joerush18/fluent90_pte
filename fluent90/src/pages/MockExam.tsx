@@ -14,7 +14,7 @@ import { blockOf, needsMicrophone, sectionOf } from '../mock/blueprint'
 import { QUESTION_VIEWS } from '../questions/registry'
 import { EMPTY_SPEAKING_RESPONSE } from '../scoring/basicSpeaking'
 import { scoreAttempt } from '../scoring/scoreAttempt'
-import { listAttempts, saveAttempt, saveRecording } from '../storage/attempts'
+import { getRecording, listAttempts, saveAttempt, saveRecording } from '../storage/attempts'
 import { getMockSession, saveMockSession, type MockSession } from '../storage/mockSessions'
 import { loadSettings } from '../storage/settings'
 
@@ -27,7 +27,7 @@ const TICK_MS = 250
 type Stage =
   | { name: 'loading' }
   | { name: 'missing' }
-  | { name: 'mic' }
+  | { name: 'mic'; then?: 'resume' }
   | { name: 'intro' }
   | { name: 'resume' }
   | { name: 'section'; index: number }
@@ -43,6 +43,13 @@ function emptyResponse(q: Question): unknown {
   if (scoring === 'writing' || q.type === 'write-from-dictation') return ''
   return []
 }
+
+/** Placeholder result of an answer saved before its score is ready. */
+const PENDING_RESULT: ScoreResult = { method: 'basic', criteria: [], total: 0, max: 0 }
+
+/** Speaking questions at or after the saved position. */
+const speakingAhead = (s: MockSession) =>
+  s.itemIds.slice(s.currentIndex).some((qid) => QUESTION_TYPES[getQuestion(qid)!.type].scoring === 'speaking')
 
 const failedResult = (): ScoreResult => ({
   method: 'basic',
@@ -130,38 +137,68 @@ function Exam({ id }: { id: string }) {
 
   /* ---------- scoring in the background ---------- */
   const pending = useRef(new Set<Promise<void>>())
+  /** Scored attempts by attempt id, in case saving them failed. */
   const scored = useRef(new Map<string, Attempt>())
 
+  async function scoreSafely(q: Question | undefined, response: unknown, recording?: Blob): Promise<ScoreResult> {
+    if (!q) return failedResult()
+    try {
+      return await scoreAttempt(q, response, loadSettings(), { audio: recording })
+    } catch {
+      return failedResult()
+    }
+  }
+
+  async function saveScored(a: Attempt, result: ScoreResult) {
+    const { pending: _pending, ...rest } = a
+    const done: Attempt = { ...rest, result }
+    scored.current.set(done.id, done)
+    await saveAttempt(done).catch(() => {}) // same id: replaces the pending record
+  }
+
+  /**
+   * Saves the answer at once as a pending attempt (with its recording), then scores it in
+   * the background and replaces the record with the scored one. A refresh in between leaves
+   * the pending attempt behind, which settleScores() scores later.
+   */
   function record(q: Question, response: unknown, recording?: Blob) {
-    const settings = loadSettings()
+    const attempt: Attempt = {
+      id: crypto.randomUUID(),
+      questionId: q.id,
+      type: q.type,
+      mode: 'mock',
+      mockSessionId: id,
+      response,
+      result: PENDING_RESULT,
+      pending: true,
+      provider: loadSettings().provider,
+      createdAt: Date.now(),
+    }
     const p = (async () => {
-      let result: ScoreResult
-      try {
-        result = await scoreAttempt(q, response, settings, { audio: recording })
-      } catch {
-        result = failedResult()
-      }
-      const attempt: Attempt = {
-        id: crypto.randomUUID(),
-        questionId: q.id,
-        type: q.type,
-        mode: 'mock',
-        mockSessionId: id,
-        response,
-        result,
-        provider: settings.provider,
-        createdAt: Date.now(),
-      }
-      scored.current.set(q.id, attempt)
       try {
         await saveAttempt(attempt)
         if (recording) await saveRecording(attempt.id, recording).catch(() => {})
       } catch {
-        /* the report still has it from memory */
+        /* the report still gets the scored attempt from memory */
       }
+      await saveScored(attempt, await scoreSafely(q, response, recording))
     })()
     pending.current.add(p)
     void p.finally(() => pending.current.delete(p))
+  }
+
+  /** Waits for the scores in flight, then scores any pending attempts of this session left by a refresh. */
+  async function settleScores() {
+    await Promise.allSettled([...pending.current])
+    const stored = await listAttempts({ mode: 'mock', includePending: true }).catch(() => [] as Attempt[])
+    const stale = stored.filter((a) => a.mockSessionId === id && a.pending)
+    await Promise.all(
+      stale.map(async (a) => {
+        const audio = await getRecording(a.id).catch(() => undefined)
+        const result = await scoreSafely(getQuestion(a.questionId), a.response, audio instanceof Blob ? audio : undefined)
+        await saveScored(a, result)
+      }),
+    )
   }
 
   /* ---------- session ---------- */
@@ -176,6 +213,8 @@ function Exam({ id }: { id: string }) {
   }
 
   async function showReport() {
+    setStage({ name: 'scoring' })
+    await settleScores()
     const stored = await listAttempts({ mode: 'mock' }).catch(() => [] as Attempt[])
     const ids = new Set(stored.map((a) => a.id))
     const merged = [...stored.filter((a) => a.mockSessionId === id), ...[...scored.current.values()].filter((a) => !ids.has(a.id))]
@@ -184,10 +223,11 @@ function Exam({ id }: { id: string }) {
     setStage({ name: 'report' })
   }
 
+  /** All scores settle first; only then is the test marked finished. */
   async function finish() {
     setStage({ name: 'scoring' })
-    await persist({ ...sessionRef.current!, finishedAt: Date.now() })
-    await Promise.allSettled([...pending.current])
+    await settleScores()
+    await persist({ ...sessionRef.current!, currentIndex: questionsRef.current.length, breakPending: false, finishedAt: Date.now() })
     await showReport()
   }
 
@@ -199,8 +239,12 @@ function Exam({ id }: { id: string }) {
         if (!s || s.itemIds.some((qid) => !getQuestion(qid))) return setStage({ name: 'missing' })
         sessionRef.current = s
         setSession(s)
+        questionsRef.current = s.itemIds.map((qid) => getQuestion(qid)!)
         if (s.finishedAt != null) void showReport()
-        else setStage({ name: s.begun ? 'resume' : 'mic' })
+        else if (!s.begun) setStage({ name: 'mic' })
+        else if (s.currentIndex >= s.itemIds.length) void finish() // every answer is in: score and report
+        else if (needsMicrophone(s.kind) && speakingAhead(s)) setStage({ name: 'mic', then: 'resume' })
+        else setStage({ name: 'resume' })
       })
       .catch(() => live && setStage({ name: 'missing' }))
     return () => {
@@ -220,20 +264,33 @@ function Exam({ id }: { id: string }) {
     return j
   }
 
+  /** Full test: `next` is the first Listening item, right after Reading, so the break comes first. */
+  function breakBefore(next: number) {
+    const n = questionsRef.current.length
+    return sessionRef.current!.kind === 'full' && next > 0 && next < n && isSectionStart(next) && sectionOf(qAt(next - 1).type) === 'reading'
+  }
+
+  /** The saved position for `next`, including whether the break is still owed there. */
+  const positionAt = (next: number): MockSession => ({ ...sessionRef.current!, currentIndex: next, breakPending: breakBefore(next) })
+
   /** Saves the position, then shows what comes at `next` (break, section intro, question or report). */
   async function goTo(next: number) {
     clearItemTimers()
-    await persist({ ...sessionRef.current!, currentIndex: next })
+    await persist(positionAt(next))
     if (!alive.current) return
     const n = questionsRef.current.length
     if (next >= n) return finish()
     if (isSectionStart(next)) {
-      const prev = next > 0 ? qAt(next - 1) : undefined
-      const afterReading = prev && sectionOf(prev.type) === 'reading'
-      setStage({ name: sessionRef.current!.kind === 'full' && afterReading ? 'break' : 'section', index: next })
+      setStage({ name: breakBefore(next) ? 'break' : 'section', index: next })
       return
     }
     await startItem(next)
+  }
+
+  async function endBreak(index: number) {
+    if (stageRef.current.name !== 'break') return
+    setStage({ name: 'section', index })
+    await persist({ ...sessionRef.current!, breakPending: false })
   }
 
   /** Records items [from, end) as unanswered and moves to `end`. */
@@ -278,6 +335,8 @@ function Exam({ id }: { id: string }) {
     submittedIndex.current = i
     clearTimeout(fallbackTimer.current)
     record(qAt(i), response, recording)
+    // Saved now, so a refresh during "Completed" does not bring this question back.
+    void persist(positionAt(i + 1))
     setLocked(true)
     if (expired.current) return leave(i, true)
     if (nextRequested.current) return leave(i, false)
@@ -315,6 +374,7 @@ function Exam({ id }: { id: string }) {
   async function resume() {
     const i = sessionRef.current!.currentIndex
     if (i >= questionsRef.current.length) return finish()
+    if (sessionRef.current!.breakPending && breakBefore(i)) return setStage({ name: 'break', index: i })
     const started = sessionRef.current!.sectionDeadlines[sectionOf(qAt(i).type)] != null
     if (isSectionStart(i) && !started) setStage({ name: 'section', index: i })
     else await startItem(i)
@@ -327,7 +387,7 @@ function Exam({ id }: { id: string }) {
   const deadline = block?.timeLimitSec ? session?.sectionDeadlines[block.section] : undefined
   const remaining = useDeadline(deadline, onSectionTimeout)
 
-  const inProgress = ['intro', 'section', 'break', 'item'].includes(stage.name)
+  const inProgress = ['intro', 'section', 'break', 'item', 'scoring'].includes(stage.name)
   useEffect(() => {
     if (!inProgress) return
     const warn = (e: BeforeUnloadEvent) => {
@@ -366,7 +426,13 @@ function Exam({ id }: { id: string }) {
       body = (
         <MicCheck
           micRequired={needsMicrophone(kind!)}
-          onStart={() => (needsMicrophone(kind!) ? setStage({ name: 'intro' }) : void begin())}
+          onStart={() =>
+            stage.then === 'resume'
+              ? setStage({ name: 'resume' })
+              : needsMicrophone(kind!)
+                ? setStage({ name: 'intro' })
+                : void begin()
+          }
         />
       )
       break
@@ -412,7 +478,7 @@ function Exam({ id }: { id: string }) {
     }
     case 'break':
       title = 'Break'
-      body = <BreakScreen onDone={() => setStage({ name: 'section', index: stage.index })} />
+      body = <BreakScreen onDone={() => void endBreak(stage.index)} />
       break
     case 'item': {
       const i = stage.index
