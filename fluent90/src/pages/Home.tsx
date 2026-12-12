@@ -41,8 +41,8 @@ const PART_STYLE: Record<Section, { tile: string; icon: string; minutes: number 
 
 const AVATAR = ['bg-lemon', 'bg-pastel-blue', 'bg-pink-pastel']
 
-function Eyebrow({ children, tone = 'bg-lemon' }: { children: string; tone?: string }) {
-  return <p className={`clay-chip ${tone} !text-ink`}>{children}</p>
+function Eyebrow({ children, tone = '!bg-lemon' }: { children: string; tone?: string }) {
+  return <p className={`clay-chip ${tone} !text-ink dark:!border-ink`}>{children}</p>
 }
 
 function SectionHeading({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
@@ -92,7 +92,7 @@ export default function Home() {
       <section className={`${bleed} -mt-8 border-b-[3px] border-ink bg-band py-12 sm:py-16 lg:-mt-10 dark:border-slate-600 dark:bg-slate-900`}>
         <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_.9fr]">
           <div>
-            <Eyebrow tone="bg-pastel-mint">{`All ${TYPE_COUNT} PTE Academic question types`}</Eyebrow>
+            <Eyebrow tone="!bg-pastel-mint">{`All ${TYPE_COUNT} PTE Academic question types`}</Eyebrow>
             <h1 className="mt-5 text-lg font-bold uppercase tracking-widest text-slate-600 dark:text-slate-300">Fluent90</h1>
             <p className="mt-2 font-display text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white">
               Practise PTE. <span className="text-indigo-700 dark:text-indigo-400">Score higher.</span> Enjoy it.
@@ -188,7 +188,7 @@ export default function Home() {
       {/* Progress demo */}
       <section aria-labelledby="home-progress" className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
         <div className="space-y-4">
-          <Eyebrow tone="bg-pastel-blue">Progress</Eyebrow>
+          <Eyebrow tone="!bg-pastel-blue">Progress</Eyebrow>
           <h2 id="home-progress" className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
             Track your progress
           </h2>

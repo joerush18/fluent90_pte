@@ -114,6 +114,12 @@ describe('Home landing page', () => {
     expect(within(section).getAllByRole('figure')).toHaveLength(3)
   })
 
+  it('keeps pastel eyebrow fills in dark mode (they carry ink text)', () => {
+    page()
+    const chip = screen.getByText('All 22 PTE Academic question types')
+    expect(chip.className).toMatch(/(^|\s)!bg-/)
+  })
+
   it('uses no emoji', () => {
     page()
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
