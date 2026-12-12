@@ -8,5 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    // Let palette.test.ts read the clay kit source via ?raw.
+    css: { include: [/styles\/index\.css/] },
   },
 })

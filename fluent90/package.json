@@ -15,6 +15,8 @@
     "validate:content": "tsx scripts/validate-content.ts"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "an-array-of-english-words": "^2.0.0",
     "idb": "^8.0.4",
     "react": "^18.3.1",
