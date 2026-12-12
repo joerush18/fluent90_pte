@@ -138,6 +138,34 @@ speech service; in Chrome that means Google's servers (Chrome or Edge recommende
 go to that provider. Ollama stays local only when its URL is localhost. Listening audio uses the browser's
 text-to-speech, or, if you turn on the Gemini voice, Google's (only the recording's script is sent).
 
+### AI scoring: what each question costs
+
+Only speaking and writing answers go to the AI. Reading, listening, Write from Dictation and Answer Short Question
+are marked in the browser and cost nothing on every provider. A scoring request measured from the app is 650 to
+1,150 tokens in (Write Essay and the summaries are the largest); the reply is about 400 to 600 tokens. The table
+assumes 1,200 in and 600 out, plus a 40-second recording for speaking.
+
+| Provider (default model) | Free key? | Writing answer | Speaking answer | 100 answers (half speaking, half writing) |
+|---|---|---|---|---|
+| None (basic scoring) | n/a | $0 | $0 | $0 |
+| Ollama (on your computer) | n/a | $0 | $0 | $0 |
+| Gemini `gemini-3.8-flash` | Yes, daily limits | $0.003 ($0.006 from 2027) | about $0.004 (Gemini also listens to the recording) | about $0.35 ($0.70 from 2027) |
+| Groq `llama-3.3-70b-versatile` + Whisper | Yes, daily limits | price not published | + $0.0004 for Whisper | not published |
+| OpenAI `gpt-6-luna` + `gpt-transcribe` | No | $0.0004 | $0.0034 (transcription is most of it) | about $0.19 |
+| Anthropic `claude-haiku-5-5` | No | $0.0004 | $0.0004 (browser transcript) | about $0.04 |
+| Anthropic `claude-sonnet-5-5` | No | $0.008 | $0.008 | about $0.84 |
+| Anthropic `claude-opus-5-5` (default) | No | $0.017 or more | $0.017 or more | about $1.70 or more |
+
+Models that think before answering (Claude, Gemini 3.8 Flash) bill that thinking as output, so a reply can cost
+more than the table shows; Claude Opus is the most likely to. Free keys cost nothing but stop at the provider's
+daily limit; when that happens the app falls back to basic scoring with a notice. Groq lists
+`llama-3.3-70b-versatile` as "contact sales" for paid use and publishes no per-token price.
+
+Prices per 1M tokens (input / output): Gemini 3.8 Flash $0.75 / $3.75 to 31 Dec 2026, then $1.50 / $7.50;
+OpenAI gpt-6-luna $0.10 / $0.50; Claude Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50.
+Transcription: OpenAI gpt-transcribe $0.0045 a minute; Groq whisper-large-v3-turbo $0.04 an hour. From each
+provider's pricing page, checked 12 December 2026, in US dollars.
+
 ### Gemini voice: what it costs
 
 Each clip is made once and then kept in the browser, so the cost below is roughly a one-off for the whole question
@@ -157,6 +185,11 @@ On a free key you pay nothing, but Google sets a daily request limit for each mo
 limits for voice models. Lite models are usually the fastest; Google does not publish speed figures for these voices.
 Prices come from Google's pricing page (aistudio.google.com/docs/pricing), checked 12 December 2026, in US dollars.
 They can change.
+
+Only a Gemini key makes the voice; the other providers' keys are used for scoring alone. For comparison, reading the
+whole bank (about 46,000 characters) with other services would cost about $1.01 on Groq's
+`canopylabs/orpheus-v1-english` ($22 per 1M characters, a preview model) or about $0.69 on OpenAI's `tts-1`
+($15 per 1M characters). Anthropic has no text-to-speech.
 
 ## Run it locally
 
