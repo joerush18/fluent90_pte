@@ -45,7 +45,7 @@ const pctOf = (a: Attempt) => a.result.total / a.result.max
 export function weakestTypes(attempts: Attempt[], n: number): { type: QuestionTypeId; avgPct: number; count: number }[] {
   const by = new Map<QuestionTypeId, { sum: number; count: number }>()
   for (const a of attempts) {
-    if (!(a.result.max > 0)) continue
+    if (a.auto || !(a.result.max > 0)) continue
     const e = by.get(a.type) ?? { sum: 0, count: 0 }
     e.sum += pctOf(a)
     e.count += 1
@@ -77,7 +77,7 @@ export function skillTrend(attempts: Attempt[], days: number, now: number = Date
     const dayStart = daysBefore(now, i)
     const dayEnd = daysBefore(now, i - 1) - 1
     const from = daysBefore(dayStart, ESTIMATE_WINDOW_DAYS - 1)
-    const inWindow = attempts.filter((a) => a.createdAt >= from && a.createdAt <= dayEnd)
+    const inWindow = attempts.filter((a) => !a.auto && a.createdAt >= from && a.createdAt <= dayEnd)
     const skills = inWindow.length
       ? estimateScores(inWindow).skills
       : (Object.fromEntries(SKILLS.map((s) => [s, null])) as Record<Skill, null>)

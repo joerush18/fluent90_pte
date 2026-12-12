@@ -3,6 +3,7 @@ import { getQuestion } from '../../content'
 import { QUESTION_TYPES } from '../../domain/questionTypes'
 import { SECTIONS } from '../../domain/sections'
 import type { Attempt, Skill } from '../../domain/types'
+import { SPEECH_NOTICE } from '../../scoring/basicSpeaking'
 import { ENABLING, SKILLS, estimateScores, sessionAttempts } from '../../mock/estimate'
 import { MOCK_KINDS } from '../../mock/blueprint'
 import type { MockSession } from '../../storage/mockSessions'
@@ -39,6 +40,7 @@ export default function ScoreReport({ session, attempts }: { session: MockSessio
   const mine = new Map(list.map((a) => [a.questionId, a]))
   const est = estimateScores(list)
   const kindTitle = MOCK_KINDS.find((k) => k.kind === session.kind)?.title ?? 'Mock test'
+  const speakingLimited = list.some((a) => QUESTION_TYPES[a.type].scoring === 'speaking' && a.result.notice === SPEECH_NOTICE)
   const rows = session.itemIds.map((id, i) => ({ i, q: getQuestion(id), a: mine.get(id) }))
 
   return (
@@ -55,12 +57,12 @@ export default function ScoreReport({ session, attempts }: { session: MockSessio
       <div className="flex flex-wrap items-center gap-8">
         <div role="group" aria-label="Overall score" className="flex h-32 w-32 flex-col items-center justify-center rounded-full border-8 border-sky-700">
           <span className="text-4xl font-bold tabular-nums">{est.overall}</span>
-          <span className="text-xs text-slate-500">Overall</span>
+          <span className="px-2 text-center text-xs text-slate-500">Estimated overall</span>
         </div>
         <div className="min-w-64 flex-1 space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Communicative skills</h2>
           {SKILLS.map((s) => (
-            <Bar key={s} label={SKILL_LABELS[s]} value={est.skills[s]} />
+            <Bar key={s} label={s === 'speaking' && speakingLimited ? `${SKILL_LABELS[s]} (limited — speech not transcribed)` : SKILL_LABELS[s]} value={est.skills[s]} />
           ))}
         </div>
       </div>

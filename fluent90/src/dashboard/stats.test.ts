@@ -100,3 +100,20 @@ describe('recentAttempts', () => {
     expect(recentAttempts(list, 2).map((a) => a.createdAt)).toEqual([NOW, NOW - 5])
   })
 })
+
+describe('auto-recorded attempts', () => {
+  it('weakestTypes ignores attempts a mock recorded empty', () => {
+    const list = [
+      att('read-aloud', 80, NOW),
+      att('read-aloud', 60, NOW),
+      att('read-aloud', 0, NOW, { auto: true }),
+      att('read-aloud', 0, NOW, { auto: true }),
+    ]
+    expect(weakestTypes(list, 5)).toEqual([{ type: 'read-aloud', avgPct: 70, count: 2 }])
+  })
+
+  it('skillTrend ignores them too', () => {
+    const list = [att('read-aloud', 100, NOW), att('read-aloud', 0, NOW, { auto: true })]
+    expect(skillTrend(list, 1, NOW)[0].skills.speaking).toBe(skillTrend([list[0]], 1, NOW)[0].skills.speaking)
+  })
+})

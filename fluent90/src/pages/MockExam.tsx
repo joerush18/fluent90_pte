@@ -51,13 +51,8 @@ const PENDING_RESULT: ScoreResult = { method: 'basic', criteria: [], total: 0, m
 const speakingAhead = (s: MockSession) =>
   s.itemIds.slice(s.currentIndex).some((qid) => QUESTION_TYPES[getQuestion(qid)!.type].scoring === 'speaking')
 
-const failedResult = (): ScoreResult => ({
-  method: 'basic',
-  criteria: [],
-  total: 0,
-  max: 1,
-  notice: 'This answer could not be scored, so it counts as 0.',
-})
+const FAILED_NOTICE = 'This answer could not be scored, so it counts as 0.'
+const failedResult = (): ScoreResult => ({ method: 'basic', criteria: [], total: 0, max: 1, notice: FAILED_NOTICE })
 
 /**
  * Seconds left until `deadline`, computed from Date.now() on every tick (no drift, and a
@@ -151,7 +146,8 @@ function Exam({ id }: { id: string }) {
 
   async function saveScored(a: Attempt, result: ScoreResult) {
     const { pending: _pending, ...rest } = a
-    const done: Attempt = { ...rest, result }
+    // A failed scoring run is the app's doing, not the user's answer: keep it out of practice stats.
+    const done: Attempt = { ...rest, result, ...(result.notice === FAILED_NOTICE ? { auto: true as const } : {}) }
     scored.current.set(done.id, done)
     await saveAttempt(done).catch(() => {}) // same id: replaces the pending record
   }
@@ -161,7 +157,7 @@ function Exam({ id }: { id: string }) {
    * the background and replaces the record with the scored one. A refresh in between leaves
    * the pending attempt behind, which settleScores() scores later.
    */
-  function record(q: Question, response: unknown, recording?: Blob) {
+  function record(q: Question, response: unknown, recording?: Blob, auto?: boolean) {
     const attempt: Attempt = {
       id: crypto.randomUUID(),
       questionId: q.id,
@@ -171,6 +167,7 @@ function Exam({ id }: { id: string }) {
       response,
       result: PENDING_RESULT,
       pending: true,
+      ...(auto ? { auto: true as const } : {}),
       provider: loadSettings().provider,
       createdAt: Date.now(),
     }
@@ -295,7 +292,7 @@ function Exam({ id }: { id: string }) {
 
   /** Records items [from, end) as unanswered and moves to `end`. */
   async function expire(from: number, end: number) {
-    for (let j = from; j < end; j++) record(qAt(j), emptyResponse(qAt(j)))
+    for (let j = from; j < end; j++) record(qAt(j), emptyResponse(qAt(j)), undefined, true)
     await goTo(end)
   }
 
@@ -329,12 +326,12 @@ function Exam({ id }: { id: string }) {
     else void goTo(i + 1)
   }
 
-  function onItemSubmit(i: number, response: unknown, recording?: Blob) {
+  function onItemSubmit(i: number, response: unknown, recording?: Blob, auto?: boolean) {
     const st = stageRef.current
     if (submittedIndex.current === i || st.name !== 'item' || st.index !== i) return
     submittedIndex.current = i
     clearTimeout(fallbackTimer.current)
-    record(qAt(i), response, recording)
+    record(qAt(i), response, recording, auto)
     // Saved now, so a refresh during "Completed" does not bring this question back.
     void persist(positionAt(i + 1))
     setLocked(true)
@@ -349,7 +346,7 @@ function Exam({ id }: { id: string }) {
   function requestSubmit(i: number) {
     setSignal((n) => n + 1)
     clearTimeout(fallbackTimer.current)
-    fallbackTimer.current = setTimeout(() => onItemSubmit(i, emptyResponse(qAt(i))), SIGNAL_FALLBACK_MS)
+    fallbackTimer.current = setTimeout(() => onItemSubmit(i, emptyResponse(qAt(i)), undefined, true), SIGNAL_FALLBACK_MS)
   }
 
   function onNextItem(i: number) {
@@ -501,7 +498,7 @@ function Exam({ id }: { id: string }) {
             onSubmit={(response: unknown, recording?: Blob) => onItemSubmit(i, response, recording)}
             onSkip={() => {
               nextRequested.current = true
-              onItemSubmit(i, emptyResponse(q))
+              onItemSubmit(i, emptyResponse(q), undefined, true)
             }}
           />
         </div>

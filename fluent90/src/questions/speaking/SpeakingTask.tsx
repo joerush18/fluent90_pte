@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { NO_TRANSCRIPTION_NOTICE, speechWillNotBeTranscribed } from '../../audio/speechSupport'
 import { useRecorder, type RecordingTake } from '../../audio/useRecorder'
 import MicNotice from '../../components/flow/MicNotice'
 import { useSubmitSignal } from '../QuestionLayout'
@@ -49,6 +50,7 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
   const recorder = useRecorder({ maxSec: responseSec, stopOnSilenceSec: SILENCE_STOP_SEC })
   const stopRef = useRef(recorder.stop)
   stopRef.current = recorder.stop
+  const [noTranscription] = useState(speechWillNotBeTranscribed)
   const started = useRef(false)
   const submitted = useRef(false)
   const onSubmitRef = useRef(onSubmit)
@@ -102,6 +104,12 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
     <div className="space-y-6">
       {audio?.(flow.markAudioEnded)}
       {children}
+
+      {noTranscription && (
+        <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          {NO_TRANSCRIPTION_NOTICE}
+        </p>
+      )}
 
       {recorder.state === 'error' && recorder.error ? (
         <MicNotice error={recorder.error} onSkip={onSkip} onRetry={() => void recorder.start()} />

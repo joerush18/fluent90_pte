@@ -32,7 +32,7 @@ type Data = {
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: Data }
 
 export function buildDashboard(attempts: Attempt[], now: number): Data {
-  const inWindow = attemptsWithin(attempts, ESTIMATE_WINDOW_DAYS, now)
+  const inWindow = attemptsWithin(attempts, ESTIMATE_WINDOW_DAYS, now).filter((a) => !a.auto)
   return {
     total: attempts.length,
     windowCount: inWindow.length,

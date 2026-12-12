@@ -16,7 +16,7 @@ async function loadStats(types: QuestionTypeId[]): Promise<Partial<Record<Questi
   await Promise.all(
     types.map(async (type) => {
       const ps = (await listAttempts({ type }))
-        .filter((a) => a.result.max > 0)
+        .filter((a) => !a.auto && a.result.max > 0)
         .map((a) => a.result.total / a.result.max)
       if (ps.length === 0) return
       out[type] = {
@@ -47,7 +47,7 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
           </span>
         ) : (
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            Coming soon
+            Not available
           </span>
         )}
       </div>

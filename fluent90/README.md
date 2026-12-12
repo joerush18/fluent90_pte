@@ -1,7 +1,7 @@
 # Fluent90
 
 A PTE Academic practice app that runs entirely in the browser. It covers all 22 question types, has timed mock
-tests with a score report, and tracks your progress. No account and no backend: your answers stay on your device.
+tests with a score report, and tracks your progress. No account and no backend: writing, reading and listening answers stay in your browser (see Privacy for speaking).
 
 **Live:** `https://<your-vercel-url>` <!-- replace after `npx vercel --prod` -->
 
@@ -70,7 +70,7 @@ Every answer goes through one function, `scoreAttempt(question, response, settin
 3. **Optional AI.** You choose a provider in Settings:
    - **Gemini** (free key from Google AI Studio) listens to the recording itself, so it can judge pronunciation.
    - **Groq** (free key) transcribes the recording with **Whisper**, then scores the transcript with a Llama model.
-   - **Ollama** runs a model on your own computer. It needs no key, and nothing leaves your machine.
+   - **Ollama** runs a model on your own computer. It needs no key, and it stays local only when its URL is localhost.
 
    The model gets the task, the rubric for each criterion and the candidate response as a JSON-encoded string marked
    as data, not instructions. Its answer must match a zod schema: each requested criterion exactly once, and every
@@ -106,8 +106,10 @@ fixed templates, so an API key can never leak into a notice, a stored attempt or
 ### Privacy
 
 There is no server. API keys stay in your browser and go only to the provider you choose (Gemini keys in a request
-header, never in the URL). With no provider selected, or with Ollama, nothing leaves your machine. Listening audio
-uses the browser's text-to-speech, and speaking uses the browser's speech recognition (Chrome or Edge recommended).
+header, never in the URL). Writing, reading and listening answers stay in the browser. Speaking answers are transcribed by the browser's
+speech service; in Chrome that means Google's servers (Chrome or Edge recommended). With an AI provider, your answers
+go to that provider. Ollama stays local only when its URL is localhost. Listening audio uses the browser's
+text-to-speech.
 
 ## Run it locally
 

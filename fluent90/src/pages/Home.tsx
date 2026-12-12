@@ -44,7 +44,7 @@ export default function Home() {
         <p className="relative text-sm font-semibold text-indigo-600 dark:text-indigo-400">PTE Academic practice</p>
         <h1 className="relative mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl dark:text-white">Fluent90</h1>
         <p className="relative mt-4 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-          {`Practise all ${TYPE_COUNT} PTE Academic question types in your browser, sit timed mock tests, and see where you stand. Free, no account, and your answers never leave this device unless you turn on AI feedback.`}
+          {`Practise all ${TYPE_COUNT} PTE Academic question types in your browser, sit timed mock tests, and see where you stand. Free, no account. Writing, reading and listening answers stay in your browser; speaking answers are transcribed by your browser's speech service (in Chrome, Google's servers), and with an AI provider your answers go to that provider.`}
         </p>
         <div className="relative mt-8 flex flex-wrap items-center gap-3">
           <Link

@@ -11,10 +11,10 @@ const inputCls =
   'dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
 
 const DESCRIPTIONS: Record<ProviderId, string> = {
-  none: 'Works offline. Scores with simple built-in rules.',
+  none: 'Scores with simple built-in rules. Writing, reading and listening answers stay in your browser; speaking is transcribed by the browser\'s speech service (in Chrome, Google\'s servers).',
   gemini: 'Free key from Google AI Studio. Listens to your recordings, so it can judge pronunciation.',
   groq: 'Free key from console.groq.com. Transcribes recordings with Whisper, then scores the text.',
-  ollama: 'Runs a model on your own computer. No key, nothing leaves your machine.',
+  ollama: 'Runs a model on your own computer. No key needed. Answers stay local only while the URL is localhost; speaking is still transcribed by the browser\'s speech service.',
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {

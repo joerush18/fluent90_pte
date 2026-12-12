@@ -164,6 +164,12 @@ describe('MockExam', () => {
     expect(attempts).toHaveLength(3)
     const byQ = Object.fromEntries(attempts.map((a) => [a.questionId, a.result.total]))
     expect(byQ).toEqual({ [mcs[0].id]: 1, [mcs[1].id]: 0, [mcs[2].id]: 0 })
+    // Items the section clock emptied are marked auto (kept out of practice stats); the real answer is not.
+    expect(Object.fromEntries(attempts.map((a) => [a.questionId, a.auto === true]))).toEqual({
+      [mcs[0].id]: false,
+      [mcs[1].id]: true,
+      [mcs[2].id]: true,
+    })
   })
 
   it('a deadline already past on resume submits the section empty without showing it', async () => {
@@ -172,7 +178,9 @@ describe('MockExam', () => {
     exam()
     await resume(user)
     expect(await screen.findByRole('heading', { name: 'Score report' })).toBeInTheDocument()
-    expect(await listAttempts({ mode: 'mock' })).toHaveLength(2)
+    const attempts = await listAttempts({ mode: 'mock' })
+    expect(attempts).toHaveLength(2)
+    expect(attempts.every((a) => a.auto === true)).toBe(true)
   })
 
   it('resume uses the saved deadline', async () => {

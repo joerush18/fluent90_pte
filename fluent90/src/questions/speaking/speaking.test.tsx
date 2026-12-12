@@ -16,6 +16,7 @@ import { readAloud } from '../../content/speaking/readAloud'
 import { respondToSituation } from '../../content/speaking/respondToSituation'
 import { summarizeGroupDiscussion } from '../../content/speaking/summarizeGroupDiscussion'
 import PracticeRunner from '../../pages/PracticeRunner'
+import { NO_TRANSCRIPTION_NOTICE } from '../../audio/speechSupport'
 import { SPEECH_NOTICE } from '../../scoring/basicSpeaking'
 import { getRecording, listAttempts } from '../../storage/attempts'
 import { resetDbForTests } from '../../storage/db'
@@ -200,6 +201,22 @@ describe('Speaking screens', () => {
     await screen.findByText('Recording…')
     await user.click(screen.getByRole('button', { name: 'Submit' }))
     expect(await screen.findByText(SPEECH_NOTICE)).toBeInTheDocument()
+  })
+
+  it('warns before recording when speech cannot be transcribed and no AI provider listens', async () => {
+    vi.stubGlobal('SpeechRecognition', undefined)
+    runner(`/practice/read-aloud?q=${readAloud[0].id}`)
+    expect(screen.getByText(NO_TRANSCRIPTION_NOTICE)).toBeInTheDocument()
+  })
+
+  it('does not warn when recognition is available, or when Gemini is the provider', () => {
+    const { unmount } = runner(`/practice/read-aloud?q=${readAloud[0].id}`)
+    expect(screen.queryByText(NO_TRANSCRIPTION_NOTICE)).not.toBeInTheDocument()
+    unmount()
+    vi.stubGlobal('SpeechRecognition', undefined)
+    localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'gemini' }))
+    runner(`/practice/read-aloud?q=${readAloud[0].id}`)
+    expect(screen.queryByText(NO_TRANSCRIPTION_NOTICE)).not.toBeInTheDocument()
   })
 
   it('mic blocked: shows the notice and Skip question moves on', async () => {

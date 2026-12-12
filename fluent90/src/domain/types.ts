@@ -62,6 +62,11 @@ export type Attempt = {
    * placeholder until then. listAttempts() leaves these out unless asked.
    */
   pending?: true
+  /**
+   * Mock exam: recorded empty by the app (section time-out, skip, scoring failure), not answered by the
+   * user. Counts as 0 in the mock's report; left out of practice stats and the dashboard.
+   */
+  auto?: true
   response: unknown
   result: ScoreResult
   provider: ProviderId

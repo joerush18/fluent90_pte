@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import type { Attempt, QuestionTypeId } from '../domain/types'
 import { saveAttempt } from '../storage/attempts'
 import { resetDbForTests } from '../storage/db'
-import Dashboard from './Dashboard'
+import Dashboard, { buildDashboard } from './Dashboard'
 
 const storage = vi.hoisted(() => ({ fail: false }))
 vi.mock('../storage/attempts', async (importOriginal) => {
@@ -102,5 +102,25 @@ describe('Dashboard', () => {
     expect(await screen.findByText('No attempts in the last 30 days')).toBeInTheDocument()
     expect(screen.getByLabelText('Estimated overall —')).toBeInTheDocument()
     expect(screen.getByText('0-day streak')).toBeInTheDocument()
+  })
+})
+
+describe('buildDashboard with auto-recorded attempts', () => {
+  it('leaves them out of the estimate, window count and weakest types', () => {
+    const now = Date.now()
+    const d = buildDashboard(
+      [
+        att('reading-mc-single', 100),
+        att('reading-mc-single', 100),
+        att('reading-mc-single', 0, 0, { auto: true }),
+        att('reorder-paragraphs', 0, 0, { auto: true }),
+        att('reorder-paragraphs', 0, 0, { auto: true }),
+      ],
+      now,
+    )
+    expect(d.windowCount).toBe(2)
+    expect(d.estimate?.skills.reading).toBe(90)
+    expect(d.weakest.map((w) => w.type)).toEqual(['reading-mc-single'])
+    expect(d.weakest[0].avgPct).toBe(100)
   })
 })

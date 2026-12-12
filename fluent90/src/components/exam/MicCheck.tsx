@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NO_TRANSCRIPTION_NOTICE, speechWillNotBeTranscribed } from '../../audio/speechSupport'
 import { useRecorder, type RecorderError } from '../../audio/useRecorder'
 
 const CHECK_SEC = 3
@@ -32,6 +33,7 @@ export default function MicCheck({ micRequired, onStart }: Props) {
   const [asked, setAsked] = useState(false)
   const [slowPermission, setSlowPermission] = useState(false)
   const [url, setUrl] = useState<string>()
+  const [noTranscription] = useState(speechWillNotBeTranscribed)
 
   // The browser's permission prompt can go unnoticed: explain after 30 s of waiting.
   useEffect(() => {
@@ -76,6 +78,12 @@ export default function MicCheck({ micRequired, onStart }: Props) {
           {recording ? 'Recording… speak now.' : rec.stopping ? 'Finishing…' : ok ? 'Playing back your recording.' : ''}
         </span>
       </div>
+
+      {micRequired && noTranscription && (
+        <p role="note" className="rounded border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
+          {NO_TRANSCRIPTION_NOTICE}
+        </p>
+      )}
 
       {url && <audio aria-label="Your microphone check" src={url} controls autoPlay className="w-full" />}
 

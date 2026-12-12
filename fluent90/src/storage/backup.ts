@@ -53,7 +53,8 @@ function isAttempt(v: unknown): boolean {
     typeof v.type === 'string' &&
     typeof v.mode === 'string' &&
     typeof v.questionId === 'string' &&
-    isObj(v.result)
+    isObj(v.result) &&
+    (v.auto === undefined || v.auto === true)
   )
 }
 

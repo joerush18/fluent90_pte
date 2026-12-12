@@ -1,6 +1,6 @@
 import { audioText } from '../../content/validate'
 import type { Question } from '../../domain/types'
-import { tokenize } from '../../scoring/normalize'
+import { normalizeWord, tokenize } from '../../scoring/normalize'
 
 export type ReviewRow = {
   label: string
@@ -15,7 +15,7 @@ export type ReviewRow = {
 const strings = (r: unknown): string[] => (Array.isArray(r) ? r.map((x) => (typeof x === 'string' ? x : '')) : [])
 const numbers = (r: unknown): number[] =>
   Array.isArray(r) ? r.filter((x): x is number => Number.isInteger(x)) : typeof r === 'number' ? [r] : []
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const same = (a: string, b: string) => normalizeWord(a) === normalizeWord(b)
 
 function blanks(answers: string[], response: unknown): ReviewRow[] {
   const given = strings(response)

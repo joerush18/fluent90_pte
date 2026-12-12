@@ -55,7 +55,7 @@ export default function PracticeRunner() {
     return (
       <Unavailable
         title={QUESTION_TYPES[type].label}
-        body="This question type is coming soon. Try one of the Reading types in the meantime."
+        body="This question type is not available right now. Try another question type."
       />
     )
   }

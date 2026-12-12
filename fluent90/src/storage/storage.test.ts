@@ -93,6 +93,14 @@ describe('storage', () => {
     expect(await listAttempts()).toHaveLength(1)
   })
 
+  it('import keeps the optional auto flag and rejects a malformed one', async () => {
+    const auto = { ...mk('z', 'x', 3), auto: true }
+    await importBackup(new File([JSON.stringify({ version: 1, attempts: [auto], mockSessions: [] })], 'b.json'))
+    expect((await listAttempts())[0].auto).toBe(true)
+    const bad = { version: 1, attempts: [{ ...mk('y', 'x', 4), auto: 'yes' }], mockSessions: [] }
+    await expect(importBackup(new File([JSON.stringify(bad)], 'b.json'))).rejects.toThrow(/malformed/)
+  })
+
   it('import rejects non-array attempts', async () => {
     const f = new File([JSON.stringify({ version: 1, attempts: {}, mockSessions: [] })], 'b.json')
     await expect(importBackup(f)).rejects.toThrow(/attempts/)
