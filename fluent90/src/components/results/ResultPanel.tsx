@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { ProviderId, Question, ScoreResult } from '../../domain/types'
 import { answerReview, type ReviewRow } from './answerReview'
 
@@ -96,9 +96,23 @@ export type ResultPanelProps = {
   provider: ProviderId
   /** Buttons rendered in the panel footer (Try again, Next question). */
   actions?: ReactNode
+  /** The user's own speaking recording, offered for playback. */
+  recording?: Blob
 }
 
-export default function ResultPanel({ question, response, result, provider, actions }: ResultPanelProps) {
+/** Plays back a recording from an object URL that is revoked when it unmounts. */
+function Recording({ blob }: { blob: Blob }) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    const u = URL.createObjectURL(blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [blob])
+  if (!url) return null
+  return <audio controls src={url} aria-label="Your recording" className="w-full" />
+}
+
+export default function ResultPanel({ question, response, result, provider, actions, recording }: ResultPanelProps) {
   const overall = pct(result.total, result.max)
   const rows = answerReview(question, response)
   const keyPoints = 'keyPoints' in question ? question.keyPoints : []
@@ -202,6 +216,12 @@ export default function ResultPanel({ question, response, result, provider, acti
               )}
             </div>
           </details>
+        )}
+
+        {recording && (
+          <Section title="Playback">
+            <Recording blob={recording} />
+          </Section>
         )}
 
         {result.transcript && (

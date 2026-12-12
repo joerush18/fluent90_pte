@@ -58,6 +58,10 @@ export function answerReview(q: Question, response: unknown): ReviewRow[] {
       return q.paragraphs.map((p, i) => ({ label: `${i + 1}`, expected: p.text, ok: null }))
     case 'write-from-dictation':
       return [{ label: 'Sentence', expected: q.sentence, given: typeof response === 'string' ? response : '', ok: null }]
+    case 'repeat-sentence':
+      return [{ label: 'Sentence', expected: q.sentence, ok: null }]
+    case 'answer-short-question':
+      return [{ label: 'Accepted answers', expected: q.acceptedAnswers.join(' / '), ok: null }]
     case 'highlight-incorrect-words': {
       const shown = tokenize(q.displayed)
       const said = tokenize(audioText(q.audio))

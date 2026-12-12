@@ -15,11 +15,25 @@ import WriteFromDictationView from './listening/WriteFromDictationView'
 import SummarizeSpokenTextView from './writing/SummarizeSpokenTextView'
 import SummarizeWrittenTextView from './writing/SummarizeWrittenTextView'
 import WriteEssayView from './writing/WriteEssayView'
+import AnswerShortQuestionView from './speaking/AnswerShortQuestionView'
+import DescribeImageView from './speaking/DescribeImageView'
+import ReadAloudView from './speaking/ReadAloudView'
+import RepeatSentenceView from './speaking/RepeatSentenceView'
+import RespondToSituationView from './speaking/RespondToSituationView'
+import RetellLectureView from './speaking/RetellLectureView'
+import SummarizeGroupDiscussionView from './speaking/SummarizeGroupDiscussionView'
 
 export type { QuestionViewProps } from './types'
 
-/** One view per question type; later tasks add entries. */
+/** One view per question type. */
 export const QUESTION_VIEWS: Partial<Record<QuestionTypeId, ComponentType<QuestionViewProps<any>>>> = {
+  'read-aloud': ReadAloudView,
+  'repeat-sentence': RepeatSentenceView,
+  'describe-image': DescribeImageView,
+  'retell-lecture': RetellLectureView,
+  'answer-short-question': AnswerShortQuestionView,
+  'summarize-group-discussion': SummarizeGroupDiscussionView,
+  'respond-to-situation': RespondToSituationView,
   'summarize-written-text': SummarizeWrittenTextView,
   'write-essay': WriteEssayView,
   'rw-fill-blanks': RwFillBlanksView,

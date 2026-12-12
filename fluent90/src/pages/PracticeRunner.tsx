@@ -8,7 +8,7 @@ import { SECTION_ACCENTS, SECTION_TITLES } from '../domain/sections'
 import type { Attempt, ProviderId, Question, QuestionTypeId, ScoreResult } from '../domain/types'
 import { QUESTION_VIEWS, isTypeReady } from '../questions/registry'
 import { scoreAttempt } from '../scoring/scoreAttempt'
-import { saveAttempt } from '../storage/attempts'
+import { saveAttempt, saveRecording } from '../storage/attempts'
 import { loadSettings } from '../storage/settings'
 
 const DIFFICULTY = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
@@ -119,7 +119,7 @@ function Runner({ type, questions }: { type: QuestionTypeId; questions: Question
   )
 }
 
-type Outcome = { response: unknown; result: ScoreResult; provider: ProviderId }
+type Outcome = { response: unknown; result: ScoreResult; provider: ProviderId; recording?: Blob }
 
 function QuestionStage({ question, onNext }: { question: Question; onNext: () => void }) {
   const View = QUESTION_VIEWS[question.type]!
@@ -137,14 +137,14 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
     el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }, [outcome])
 
-  async function submit(response: unknown) {
+  async function submit(response: unknown, recording?: Blob) {
     if (busy || outcome) return
     setBusy(true)
     setError(null)
     const settings = loadSettings()
     try {
       const result = await scoreAttempt(question, response, settings)
-      setOutcome({ response, result, provider: settings.provider })
+      setOutcome({ response, result, provider: settings.provider, recording })
       const attempt: Attempt = {
         id: crypto.randomUUID(),
         questionId: question.id,
@@ -157,6 +157,8 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
       }
       try {
         await saveAttempt(attempt)
+        // Stored under the attempt's id; if this fails the score still shows and the recording plays from memory.
+        if (recording) await saveRecording(attempt.id, recording).catch(() => {})
       } catch {
         setSaveFailed(true)
       }
@@ -175,7 +177,14 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
 
   return (
     <div className="space-y-8">
-      <View key={round} question={question} strict={false} disabled={busy || outcome != null} onSubmit={submit} />
+      <View
+        key={round}
+        question={question}
+        strict={false}
+        disabled={busy || outcome != null}
+        onSubmit={submit}
+        onSkip={onNext}
+      />
 
       {busy && (
         <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
@@ -200,6 +209,7 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
             response={outcome.response}
             result={outcome.result}
             provider={outcome.provider}
+            recording={outcome.recording}
             actions={
               <>
                 <Button onClick={tryAgain}>Try again</Button>

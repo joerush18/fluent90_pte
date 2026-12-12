@@ -27,6 +27,12 @@ describe('useRecorder errors', () => {
     await act(async () => { await result.current.start() })
     expect(result.current.error).toBe('no-mic')
   })
+  it("maps NotReadableError (mic in use) to 'busy', not 'unsupported'", async () => {
+    mockDevices(() => Promise.reject(new DOMException('x', 'NotReadableError')))
+    const { result } = renderHook(() => useRecorder({ maxSec: 40 }))
+    await act(async () => { await result.current.start() })
+    expect(result.current.error).toBe('busy')
+  })
   it("reports 'unsupported' without mediaDevices", async () => {
     const { result } = renderHook(() => useRecorder({ maxSec: 40 }))
     await act(async () => { await result.current.start() })
@@ -74,5 +80,8 @@ describe('MicNotice', () => {
     expect(screen.getByText('No microphone found')).toBeInTheDocument()
     rerender(<MicNotice error="unsupported" onSkip={() => {}} />)
     expect(screen.getByText(/use Chrome or Edge/)).toBeInTheDocument()
+    rerender(<MicNotice error="busy" onSkip={() => {}} />)
+    expect(screen.getByText('Your microphone is busy')).toBeInTheDocument()
+    expect(screen.queryByText(/Chrome or Edge/)).not.toBeInTheDocument()
   })
 })

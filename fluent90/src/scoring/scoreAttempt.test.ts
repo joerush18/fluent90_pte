@@ -1,6 +1,6 @@
 import { readingMcSingle } from '../content/reading/readingMcSingle'
 import { summarizeSpokenText } from '../content/listening/summarizeSpokenText'
-import type { Question } from '../domain/types'
+import { readAloud } from '../content/speaking/readAloud'
 import { loadSettings } from '../storage/settings'
 import { BASIC_NOTICE } from './basicWriting'
 import { scoreAttempt } from './scoreAttempt'
@@ -44,10 +44,20 @@ describe('scoreAttempt', () => {
     expect(r.total).toBe(0)
   })
 
-  it('rejects types without a scorer yet', async () => {
-    const q = { id: 'x', type: 'read-aloud', difficulty: 1 } as unknown as Question
-    await expect(scoreAttempt(q, 'text', loadSettings())).rejects.toThrow(
-      'Scoring for read-aloud is not available yet',
+  it('scores speaking types with the basic speech scorer', async () => {
+    const q = readAloud[0]
+    const r = await scoreAttempt(
+      q,
+      { transcript: q.text, durationSec: 20, speechRecognitionAvailable: true, confidences: [0.95], pauses: 0 },
+      loadSettings(),
     )
+    expect(r).toMatchObject({ method: 'basic', max: 15, transcript: q.text })
+    expect(r.criteria.find((c) => c.key === 'content')?.score).toBe(5)
+  })
+
+  it('treats a non-object speaking response as empty', async () => {
+    const r = await scoreAttempt(readAloud[0], 'hello', loadSettings())
+    expect(r.total).toBe(0)
+    expect((await scoreAttempt(readAloud[0], null, loadSettings())).total).toBe(0)
   })
 })

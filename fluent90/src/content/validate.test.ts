@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { validateQuestion, validateBank } from './validate'
 import { getQuestions, getQuestion, CONTENT_READY } from './index'
 import type { Question } from './schema'
+import { QUESTION_TYPES } from '../domain/questionTypes'
+import type { QuestionTypeId } from '../domain/types'
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ')
 
@@ -184,6 +186,78 @@ describe('listening rules', () => {
   })
 })
 
+describe('speaking rules', () => {
+  it('RA text must be 40-60 words', () => {
+    const mk = (n: number): Question => ({ id: 'read-aloud-99', type: 'read-aloud', difficulty: 1, text: words(n) })
+    expect(validateQuestion(mk(50))).toEqual([])
+    expect(validateQuestion(mk(30)).join('|')).toMatch(/40-60/)
+    expect(validateQuestion(mk(70)).join('|')).toMatch(/40-60/)
+  })
+
+  it('RS sentence must be 6-14 words and match the audio', () => {
+    const mk = (sentence: string, script = sentence): Question => ({
+      id: 'repeat-sentence-99',
+      type: 'repeat-sentence',
+      difficulty: 1,
+      audio: { script },
+      sentence,
+    })
+    expect(validateQuestion(mk(words(8)))).toEqual([])
+    expect(validateQuestion(mk(words(4))).join('|')).toMatch(/6-14/)
+    expect(validateQuestion(mk(words(8), words(9))).join('|')).toMatch(/audio/)
+  })
+
+  it('ASQ needs 1-3 short accepted answers', () => {
+    const mk = (acceptedAnswers: string[]): Question => ({
+      id: 'answer-short-question-99',
+      type: 'answer-short-question',
+      difficulty: 1,
+      audio: { script: 'What do bees make?' },
+      acceptedAnswers,
+    })
+    expect(validateQuestion(mk(['honey']))).toEqual([])
+    expect(validateQuestion(mk([])).join('|')).toMatch(/1-3/)
+    expect(validateQuestion(mk(['a', 'b', 'c', 'd'])).join('|')).toMatch(/1-3/)
+    expect(validateQuestion(mk(['a very long answer phrase here'])).join('|')).toMatch(/short/)
+  })
+
+  it('SGD needs a 3-speaker dialogue', () => {
+    const turn = (speaker: number) => ({ speaker, text: words(50) })
+    const mk = (speakers: number[]): Question => ({
+      id: 'summarize-group-discussion-99',
+      type: 'summarize-group-discussion',
+      difficulty: 1,
+      audio: { dialogue: speakers.map(turn) },
+      keyPoints: ['a', 'b', 'c'],
+      modelAnswer: words(80),
+    })
+    expect(validateQuestion(mk([1, 2, 3, 1, 2]))).toEqual([])
+    expect(validateQuestion(mk([1, 2, 1, 2, 1])).join('|')).toMatch(/3 speakers/)
+  })
+
+  it('DI chart data must match its kind', () => {
+    const mk = (chart: unknown): Question =>
+      ({
+        id: 'describe-image-99',
+        type: 'describe-image',
+        difficulty: 1,
+        chart,
+        keyPoints: ['a', 'b', 'c'],
+        modelAnswer: words(70),
+      }) as Question
+    const bar = { kind: 'bar', title: 'T', data: { labels: ['a', 'b'], series: [{ name: 's', values: [1, 2] }] } }
+    expect(validateQuestion(mk(bar))).toEqual([])
+    expect(validateQuestion(mk({ ...bar, data: { labels: ['a', 'b'], series: [{ name: 's', values: [1] }] } })).join('|')).toMatch(/values/)
+    // Pie data given to a bar chart.
+    expect(validateQuestion(mk({ ...bar, data: { slices: [{ label: 'a', value: 50 }] } })).join('|')).toMatch(/chart/)
+    expect(validateQuestion(mk({ kind: 'pie', title: 'T', data: { slices: [{ label: 'a', value: 50 }, { label: 'b', value: 20 }] } })).join('|')).toMatch(/100/)
+    expect(validateQuestion(mk({ kind: 'table', title: 'T', data: { columns: ['a', 'b'], rows: [['1'], ['2', '3']] } })).join('|')).toMatch(/row/)
+    expect(validateQuestion(mk({ kind: 'process', title: 'T', data: { steps: ['a'] } })).join('|')).toMatch(/steps/)
+    expect(validateQuestion(mk({ kind: 'map', title: 'T', data: { areas: [{ label: 'a', x: 90, y: 0, w: 30, h: 10, tone: 'green' }, { label: 'b', x: 0, y: 0, w: 10, h: 10, tone: 'water' }] } })).join('|')).toMatch(/outside/)
+    expect(validateQuestion(mk({ kind: 'radar', title: 'T', data: {} })).join('|')).toMatch(/kind/)
+  })
+})
+
 describe('bundled content', () => {
   it('all bundled questions are valid', () => {
     const minimums: Record<string, number> = {
@@ -202,8 +276,17 @@ describe('bundled content', () => {
       'summarize-spoken-text': 5,
       'summarize-written-text': 5,
       'write-essay': 5,
+      'read-aloud': 8,
+      'repeat-sentence': 12,
+      'answer-short-question': 12,
+      'describe-image': 5,
+      'retell-lecture': 5,
+      'summarize-group-discussion': 5,
+      'respond-to-situation': 5,
     }
-    expect(CONTENT_READY.size).toBeGreaterThan(0)
+    // Every one of the 22 question types now has content.
+    expect(CONTENT_READY.size).toBe(22)
+    expect(Object.keys(QUESTION_TYPES).every((t) => CONTENT_READY.has(t as QuestionTypeId))).toBe(true)
     for (const type of CONTENT_READY) {
       const qs = getQuestions(type)
       expect(qs.length, type).toBeGreaterThanOrEqual(minimums[type] ?? 0)

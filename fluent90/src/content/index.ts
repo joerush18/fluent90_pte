@@ -15,8 +15,22 @@ import { writeFromDictation } from './listening/writeFromDictation'
 import { summarizeSpokenText } from './listening/summarizeSpokenText'
 import { summarizeWrittenText } from './writing/summarizeWrittenText'
 import { writeEssay } from './writing/writeEssay'
+import { readAloud } from './speaking/readAloud'
+import { repeatSentence } from './speaking/repeatSentence'
+import { describeImage } from './speaking/describeImage'
+import { retellLecture } from './speaking/retellLecture'
+import { answerShortQuestion } from './speaking/answerShortQuestion'
+import { summarizeGroupDiscussion } from './speaking/summarizeGroupDiscussion'
+import { respondToSituation } from './speaking/respondToSituation'
 
 const BANK: Partial<Record<QuestionTypeId, Question[]>> = {
+  'read-aloud': readAloud,
+  'repeat-sentence': repeatSentence,
+  'describe-image': describeImage,
+  'retell-lecture': retellLecture,
+  'answer-short-question': answerShortQuestion,
+  'summarize-group-discussion': summarizeGroupDiscussion,
+  'respond-to-situation': respondToSituation,
   'summarize-written-text': summarizeWrittenText,
   'write-essay': writeEssay,
   'rw-fill-blanks': rwFillBlanks,
@@ -34,8 +48,15 @@ const BANK: Partial<Record<QuestionTypeId, Question[]>> = {
   'write-from-dictation': writeFromDictation,
 }
 
-/** Types whose content is complete; later tasks add to this set. */
+/** Types whose content is complete: all 22. */
 export const CONTENT_READY: Set<QuestionTypeId> = new Set([
+  'read-aloud',
+  'repeat-sentence',
+  'describe-image',
+  'retell-lecture',
+  'answer-short-question',
+  'summarize-group-discussion',
+  'respond-to-situation',
   'summarize-written-text',
   'write-essay',
   'rw-fill-blanks',

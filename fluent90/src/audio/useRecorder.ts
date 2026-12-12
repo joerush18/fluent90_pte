@@ -1,12 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { detectSilence } from './silence'
+import { playBeep } from './beep'
+import { createSpeechTracker, detectSilence } from './silence'
 import { startRecognition, type Recognizer } from './speechRecognition'
 
 export type RecorderState = 'idle' | 'recording' | 'stopped' | 'error'
-export type RecorderError = 'no-mic' | 'denied' | 'unsupported'
+export type RecorderError = 'no-mic' | 'denied' | 'unsupported' | 'busy'
 
 const SAMPLE_MS = 100
 const SILENCE_THRESHOLD = 0.02
+
+/** Everything one recording produced, available once state is 'stopped'. */
+export interface RecordingTake {
+  blob: Blob
+  /** Final recognition results, joined ('' if none or unsupported). */
+  transcript: string
+  confidences: number[]
+  /** Recognition ran and did not fail fatally. */
+  recognitionAvailable: boolean
+  /** Wall-clock length of the recording. */
+  recordedSec: number
+  /** From the level meter: first to last voiced sample, and long pauses; null if no meter. */
+  speechSec: number | null
+  pauses: number | null
+}
 
 export interface RecorderApi {
   state: RecorderState
@@ -14,6 +30,7 @@ export interface RecorderApi {
   start(): Promise<void>
   stop(): void
   blob?: Blob
+  take?: RecordingTake
   liveTranscript: string
   level: number
 }
@@ -22,13 +39,14 @@ function mapError(e: unknown): RecorderError {
   const name = (e as { name?: string } | null)?.name
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied'
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-mic'
+  if (name === 'NotReadableError' || name === 'AbortError') return 'busy'
   return 'unsupported'
 }
 
-export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number }): RecorderApi {
+export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number; beep?: boolean }): RecorderApi {
   const [state, setState] = useState<RecorderState>('idle')
   const [error, setError] = useState<RecorderError>()
-  const [blob, setBlob] = useState<Blob>()
+  const [take, setTake] = useState<RecordingTake>()
   const [liveTranscript, setLiveTranscript] = useState('')
   const [level, setLevel] = useState(0)
 
@@ -55,13 +73,21 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
     }
     cleanupRef.current()
     const token = ++startToken.current
+    const current = () => mounted.current && token === startToken.current
+    // The beep plays before the mic opens, so it is neither recorded nor mistaken for speech.
+    const beeping = optsRef.current.beep !== false ? playBeep() : undefined
+    if (beeping) {
+      await beeping
+      if (!current()) return
+    }
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (e) {
-      return fail(mapError(e))
+      if (current()) fail(mapError(e))
+      return
     }
-    if (!mounted.current || token !== startToken.current) {
+    if (!current()) {
       // unmounted or superseded by a newer start(): release this stream and bail
       stream.getTracks().forEach((t) => t.stop())
       return
@@ -73,18 +99,23 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
     let recognizer: Recognizer | null = null
     let released = false
 
-    const release = () => {
+    /** Frees the mic, meter and timers. Recognition is aborted unless it is being finished gracefully. */
+    const release = (abortRecognition = true) => {
       if (released) return
       released = true
       if (meterId) clearInterval(meterId)
       if (maxId) clearTimeout(maxId)
-      recognizer?.stop()
+      if (abortRecognition) recognizer?.abort()
       stream.getTracks().forEach((t) => t.stop())
       void ctx?.close().catch(() => {})
       recorderRef.current = null
       if (mounted.current) setLevel(0)
     }
-    cleanupRef.current = release
+    cleanupRef.current = () => {
+      release(true)
+      // Also covers a graceful finish still waiting for recognition results when the view goes away.
+      recognizer?.abort()
+    }
 
     const chunks: BlobPart[] = []
     let recorder: MediaRecorder
@@ -98,13 +129,29 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
     recorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data)
     }
+
+    const tracker = createSpeechTracker(SAMPLE_MS, SILENCE_THRESHOLD)
+    let metered = false
+    let startedAt = 0
+
     recorder.onstop = () => {
       const type = recorder.mimeType || 'audio/webm'
-      release()
-      if (mounted.current) {
-        setBlob(new Blob(chunks, { type }))
+      const recordedSec = (Date.now() - startedAt) / 1000
+      const finishing = recognizer ? recognizer.finish() : Promise.resolve(null)
+      release(false)
+      void finishing.then((rec) => {
+        if (!current()) return
+        setTake({
+          blob: new Blob(chunks, { type }),
+          transcript: rec?.transcript ?? '',
+          confidences: rec?.confidences ?? [],
+          recognitionAvailable: rec != null && !(rec.failed && !rec.transcript),
+          recordedSec,
+          speechSec: metered ? tracker.speechSec : null,
+          pauses: metered ? tracker.pauses : null,
+        })
         setState('stopped')
-      }
+      })
     }
 
     // Level metering (optional: skipped if AudioContext is unavailable).
@@ -117,7 +164,7 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
         ctx.createMediaStreamSource(stream).connect(analyser)
         const buf = new Float32Array(analyser.fftSize)
         const levels: number[] = []
-        let heardSpeech = false
+        metered = true
         meterId = setInterval(() => {
           analyser.getFloatTimeDomainData(buf)
           let sum = 0
@@ -125,22 +172,23 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
           const rms = Math.min(1, Math.sqrt(sum / buf.length))
           levels.push(rms)
           if (levels.length > 600) levels.shift()
+          tracker.push(rms)
           if (mounted.current) setLevel(rms)
-          if (rms >= SILENCE_THRESHOLD) heardSpeech = true
           const silenceSec = optsRef.current.stopOnSilenceSec
-          if (silenceSec && heardSpeech && detectSilence(levels, SAMPLE_MS, SILENCE_THRESHOLD, silenceSec)) stop()
+          if (silenceSec && tracker.heardSpeech && detectSilence(levels, SAMPLE_MS, SILENCE_THRESHOLD, silenceSec)) stop()
         }, SAMPLE_MS)
       } catch {
-        /* metering is best-effort */
+        metered = false /* metering is best-effort */
       }
     }
 
     setLiveTranscript('')
-    setBlob(undefined)
+    setTake(undefined)
     setError(undefined)
     recognizer = startRecognition((t) => {
       if (mounted.current) setLiveTranscript(t)
     })
+    startedAt = Date.now()
     recorder.start()
     setState('recording')
     maxId = setTimeout(stop, optsRef.current.maxSec * 1000)
@@ -160,5 +208,5 @@ export function useRecorder(opts: { maxSec: number; stopOnSilenceSec?: number })
     }
   }, [])
 
-  return { state, error, start, stop, blob, liveTranscript, level }
+  return { state, error, start, stop, blob: take?.blob, take, liveTranscript, level }
 }

@@ -1,4 +1,7 @@
+import type { ChartSpec } from '../components/charts/ImageChart'
 import type { QuestionBase } from '../domain/types'
+
+export type { ChartSpec } from '../components/charts/ImageChart'
 
 export type RwFillBlanks = QuestionBase & {
   type: 'rw-fill-blanks'
@@ -140,5 +143,65 @@ export type WriteEssay = QuestionBase & {
 
 export type WritingQuestion = SummarizeWrittenText | WriteEssay | SummarizeSpokenText
 
-// Later content tasks add their variants to this union.
-export type Question = ReadingQuestion | ListeningObjectiveQuestion | SummarizeWrittenText | WriteEssay | SummarizeSpokenText
+export type ReadAloud = QuestionBase & {
+  type: 'read-aloud'
+  /** 40-60 words of academic text. */
+  text: string
+}
+
+export type RepeatSentence = QuestionBase & {
+  type: 'repeat-sentence'
+  audio: ListeningAudio
+  /** 6-14 words (3-9 seconds); identical to the audio. */
+  sentence: string
+}
+
+export type DescribeImage = QuestionBase & {
+  type: 'describe-image'
+  chart: ChartSpec
+  /** Facts a good description mentions; checkable against the chart data. */
+  keyPoints: string[]
+  modelAnswer: string
+}
+
+export type RetellLecture = QuestionBase & {
+  type: 'retell-lecture'
+  /** A 60-90 second lecture. */
+  audio: ListeningAudio
+  keyPoints: string[]
+  modelAnswer: string
+}
+
+export type AnswerShortQuestion = QuestionBase & {
+  type: 'answer-short-question'
+  audio: ListeningAudio
+  /** 1-3 accepted short answers, e.g. ["seven", "7"]. */
+  acceptedAnswers: string[]
+}
+
+export type SummarizeGroupDiscussion = QuestionBase & {
+  type: 'summarize-group-discussion'
+  /** A three-speaker discussion of about 90-120 seconds. */
+  audio: { dialogue: { speaker: number; text: string }[] }
+  keyPoints: string[]
+  modelAnswer: string
+}
+
+export type RespondToSituation = QuestionBase & {
+  type: 'respond-to-situation'
+  /** Shown as text and also spoken. */
+  situation: string
+  keyPoints: string[]
+  modelAnswer: string
+}
+
+export type SpeakingQuestion =
+  | ReadAloud
+  | RepeatSentence
+  | DescribeImage
+  | RetellLecture
+  | AnswerShortQuestion
+  | SummarizeGroupDiscussion
+  | RespondToSituation
+
+export type Question = ReadingQuestion | ListeningObjectiveQuestion | WritingQuestion | SpeakingQuestion

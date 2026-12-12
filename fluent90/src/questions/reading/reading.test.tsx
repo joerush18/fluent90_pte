@@ -206,9 +206,9 @@ describe('Reading screens', () => {
     expect(within(reading).getAllByRole('link')).toHaveLength(5)
     expect(within(sections[2]).getAllByRole('link')).toHaveLength(8)
     expect(within(sections[2]).queryByText('Coming soon')).not.toBeInTheDocument()
-    // SWT and WE are ready; the 7 speaking types arrive later.
-    expect(within(sections[0]).getAllByRole('link')).toHaveLength(2)
-    expect(within(sections[0]).getAllByText('Coming soon')).toHaveLength(7)
+    // All 22 types are live.
+    expect(within(sections[0]).getAllByRole('link')).toHaveLength(9)
+    expect(within(sections[0]).queryByText('Coming soon')).not.toBeInTheDocument()
 
     const ro = within(reading).getByRole('link', { name: /Re-order Paragraphs/ })
     expect(await within(ro).findByText('100%')).toBeInTheDocument() // best

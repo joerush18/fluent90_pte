@@ -7,7 +7,7 @@ export interface MicNoticeProps {
 
 export default function MicNotice({ error, onSkip }: MicNoticeProps) {
   return (
-    <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
       {error === 'denied' && (
         <>
           <p className="font-semibold">Microphone access is blocked</p>
@@ -20,6 +20,12 @@ export default function MicNotice({ error, onSkip }: MicNoticeProps) {
         <>
           <p className="font-semibold">No microphone found</p>
           <p className="mt-1">Connect a microphone and reload the page, or skip this question.</p>
+        </>
+      )}
+      {error === 'busy' && (
+        <>
+          <p className="font-semibold">Your microphone is busy</p>
+          <p className="mt-1">Another app or tab is using it. Close that app, then try again, or skip this question.</p>
         </>
       )}
       {error === 'unsupported' && (

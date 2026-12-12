@@ -1,5 +1,6 @@
 import { splitSentences } from '../scoring/basicWriting'
 import { normalizeWord, tokenize } from '../scoring/normalize'
+import { CHART_KINDS } from '../components/charts/ImageChart'
 import type { ListeningAudio, Question } from './schema'
 
 const BLANK_RE = /\{\{(\d+)\}\}/g
@@ -60,6 +61,78 @@ function checkChoice(q: { options: string[]; answer: number }, errs: string[]) {
   if (new Set(q.options).size !== q.options.length) errs.push('duplicate options')
   if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length)
     errs.push(`answer index ${q.answer} out of range`)
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim() !== '')
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** Checks that a chart's data has the shape its kind needs (content is typed, but this guards casts and JSON). */
+export function checkChart(chart: unknown, errs: string[]) {
+  if (!isObj(chart)) return void errs.push('chart missing')
+  const { kind, title, data } = chart
+  if (typeof kind !== 'string' || !(CHART_KINDS as string[]).includes(kind)) return void errs.push(`unknown chart kind "${String(kind)}"`)
+  if (typeof title !== 'string' || !title.trim()) errs.push('chart needs a title')
+  if (!isObj(data)) return void errs.push('chart data missing')
+  const bad = (m: string) => errs.push(`${kind} chart: ${m}`)
+  switch (kind) {
+    case 'bar':
+    case 'line': {
+      const { labels, series } = data
+      if (!isStrArr(labels) || labels.length < 2 || labels.length > 12) return void bad('needs 2-12 labels')
+      if (!Array.isArray(series) || series.length < 1 || series.length > 4) return void bad('needs 1-4 series')
+      for (const s of series) {
+        if (!isObj(s) || typeof s.name !== 'string' || !s.name.trim()) bad('series needs a name')
+        else if (!Array.isArray(s.values) || s.values.length !== labels.length || !s.values.every(isNum))
+          bad(`series "${s.name}" values must be ${labels.length} numbers`)
+        else if (kind === 'bar' && s.values.some((v) => (v as number) < 0)) bad('bar values must not be negative')
+      }
+      break
+    }
+    case 'pie': {
+      const { slices } = data
+      if (!Array.isArray(slices) || slices.length < 2 || slices.length > 8) return void bad('needs 2-8 slices')
+      if (!slices.every((x) => isObj(x) && typeof x.label === 'string' && isNum(x.value) && x.value > 0))
+        return void bad('slices need a label and a positive value')
+      const sum = slices.reduce((a, x) => a + (x.value as number), 0)
+      if (Math.abs(sum - 100) > 1) bad(`slice values add up to ${sum}, not 100`)
+      break
+    }
+    case 'table': {
+      const { columns, rows } = data
+      if (!isStrArr(columns) || columns.length < 2) return void bad('needs at least 2 columns')
+      if (!Array.isArray(rows) || rows.length < 2) return void bad('needs at least 2 rows')
+      rows.forEach((r, i) => {
+        if (!Array.isArray(r) || r.length !== columns.length || !r.every((c) => typeof c === 'string'))
+          bad(`row ${i} must have ${columns.length} cells`)
+      })
+      break
+    }
+    case 'process': {
+      if (!isStrArr(data.steps) || data.steps.length < 3 || data.steps.length > 8) bad('needs 3-8 steps')
+      break
+    }
+    case 'map': {
+      const { areas } = data
+      if (!Array.isArray(areas) || areas.length < 2 || areas.length > 14) return void bad('needs 2-14 areas')
+      for (const a of areas) {
+        if (!isObj(a) || typeof a.label !== 'string' || ![a.x, a.y, a.w, a.h].every(isNum)) {
+          bad('areas need a label and numeric x, y, w, h')
+          continue
+        }
+        const [x, y, w, h] = [a.x, a.y, a.w, a.h] as number[]
+        if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 100 || y + h > 100) bad(`area "${a.label}" lies outside the 0-100 grid`)
+        if (!['building', 'green', 'water', 'road', 'open'].includes(a.tone as string)) bad(`area "${a.label}" has an unknown tone`)
+      }
+      break
+    }
+  }
+}
+
+function checkSpokenTask(q: { keyPoints: string[]; modelAnswer: string }, min: number, max: number, errs: string[]) {
+  if (q.keyPoints.filter((k) => k.trim()).length < 3) errs.push('needs at least 3 key points')
+  const mw = wordCount(q.modelAnswer)
+  if (mw < min || mw > max) errs.push(`model answer word count ${mw} outside ${min}-${max}`)
 }
 
 /** Returns error messages; an empty array means valid. */
@@ -182,6 +255,57 @@ export function validateQuestion(q: Question): string[] {
       if (q.keyPoints.filter((k) => k.trim()).length < 3) errs.push('needs at least 3 key points')
       const mw = wordCount(q.modelAnswer)
       if (mw < 200 || mw > 300) errs.push(`model essay word count ${mw} outside 200-300`)
+      break
+    }
+    case 'read-aloud': {
+      const wc = wordCount(q.text)
+      if (wc < 40 || wc > 60) errs.push(`text word count ${wc} outside 40-60`)
+      break
+    }
+    case 'repeat-sentence': {
+      checkAudio(q.audio, errs)
+      const wc = wordCount(q.sentence)
+      if (wc < 6 || wc > 14) errs.push(`sentence word count ${wc} outside 6-14`)
+      if (normWords(q.sentence).join(' ') !== normWords(audioText(q.audio)).join(' '))
+        errs.push('sentence does not match the audio')
+      break
+    }
+    case 'answer-short-question': {
+      checkAudio(q.audio, errs)
+      const n = q.acceptedAnswers.length
+      if (n < 1 || n > 3) errs.push(`expected 1-3 accepted answers, got ${n}`)
+      for (const a of q.acceptedAnswers) {
+        const w = wordCount(a)
+        if (w < 1 || w > 3) errs.push(`accepted answer "${a}" must be short (1-3 words)`)
+      }
+      if (new Set(q.acceptedAnswers.map((a) => a.toLowerCase())).size !== n) errs.push('duplicate accepted answers')
+      break
+    }
+    case 'describe-image': {
+      checkChart(q.chart, errs)
+      checkSpokenTask(q, 50, 110, errs)
+      break
+    }
+    case 'retell-lecture': {
+      checkAudio(q.audio, errs)
+      const wc = wordCount(audioText(q.audio))
+      if (wc < 150 || wc > 240) errs.push(`lecture word count ${wc} outside 150-240 (60-90 s)`)
+      checkSpokenTask(q, 50, 110, errs)
+      break
+    }
+    case 'summarize-group-discussion': {
+      checkAudio(q.audio, errs)
+      const speakers = new Set(q.audio.dialogue.map((t) => t.speaker)).size
+      if (speakers !== 3) errs.push(`discussion needs 3 speakers, has ${speakers}`)
+      const wc = wordCount(audioText(q.audio))
+      if (wc < 230 || wc > 330) errs.push(`discussion word count ${wc} outside 230-330 (90-120 s)`)
+      checkSpokenTask(q, 60, 160, errs)
+      break
+    }
+    case 'respond-to-situation': {
+      const wc = wordCount(q.situation)
+      if (wc < 30 || wc > 90) errs.push(`situation word count ${wc} outside 30-90`)
+      checkSpokenTask(q, 40, 110, errs)
       break
     }
     case 'reorder-paragraphs': {

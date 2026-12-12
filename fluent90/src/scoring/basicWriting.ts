@@ -127,7 +127,7 @@ const contentWords = (text: string) =>
     .filter((w) => w && !STOPWORDS.has(w))
 
 /** Fraction of key points that the response covers (at least half of each point's keywords). */
-function keyPointCoverage(keyPoints: string[], text: string): { covered: number; total: number } {
+export function keyPointCoverage(keyPoints: string[], text: string): { covered: number; total: number } {
   const have = new Set(contentWords(text).map(stem))
   const points = keyPoints.filter((k) => k.trim())
   let covered = 0
