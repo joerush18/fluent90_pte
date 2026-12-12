@@ -17,15 +17,15 @@ export const TOUR_STEPS: { title: string; body: string }[] = [
   },
   {
     title: 'Practice',
-    body: 'Pick any of the 22 question types and get a score straight away, with the answer key or a model answer to compare against.',
+    body: 'Your hub: scores, mock tests and all 22 question types. Open a type to read about it and pick a question; you get a score straight away.',
   },
   {
-    title: 'Mock test',
-    body: 'Sit a full test or a single part under real-exam rules: timed, no going back, and a score report at the end.',
+    title: 'Study',
+    body: 'Plain-English notes on every question type: what it tests, how it is scored and a method to follow.',
   },
   {
-    title: 'Dashboard and AI feedback',
-    body: 'The Dashboard tracks your estimated scores, streak and weakest types. For detailed speaking and writing feedback, add a free AI provider (Gemini, Groq or Ollama on your own computer) in Settings.',
+    title: 'AI feedback',
+    body: 'For detailed speaking and writing feedback, add a free AI provider (Gemini, Groq or Ollama on your own computer) in Settings. Your Dashboard lives in the Practice hub.',
   },
 ]
 

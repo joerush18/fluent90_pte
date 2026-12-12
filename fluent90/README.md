@@ -37,13 +37,19 @@ device asks for reduced motion. The mock exam stays deliberately flat, like the 
     Reading Fill in the Blanks, Multiple Choice (Single Answer)
   - Listening: Summarize Spoken Text, Multiple Choice (Multiple Answers), Fill in the Blanks, Highlight Correct
     Summary, Multiple Choice (Single Answer), Select Missing Word, Highlight Incorrect Words, Write from Dictation
+- **Practice hub:** the Practice tab shows your estimated scores, the four mock tests and every question type. Each
+  type opens a page with what the task is about, how it is scored and a numbered list of its questions, with your
+  best score on each one you have tried. Every question has its own address (`/practice/<type>/<question>`).
+- **Study tab:** original notes on all 22 question types: what each tests, timing, how it is scored, a method,
+  common mistakes and a worked example, plus links to Pearson's official free and paid resources. Timings and
+  scoring rules follow Pearson's public test-format pages.
 - **Mock tests** under real-exam rules: a full test (about 2 hours, with an optional 10-minute break after Reading) or
   one part (Speaking & Writing, Reading, Listening). There are section timers and no going back. Next asks for
   confirmation, audio plays once, and scores stay hidden until the report. A test resumes where it left off after a
   refresh, and any answer that was lost counts as 0. The report shows estimated overall, skill and enabling-skill
   scores on the 10–90 scale.
 - **Dashboard:** estimated overall and skill scores for the last 30 days, a 30-day trend chart, your 5 weakest
-  question types (each links to practice), recent attempts and a daily streak.
+  question types (each links to its practice page), recent attempts and a daily streak.
 - **Answer review:** the answer key for objective types, and a model answer, transcript and recording playback for
   speaking and writing.
 - **Accessible:** keyboard support on every question (including Re-order Paragraphs: Alt + ↑/↓), visible focus rings,

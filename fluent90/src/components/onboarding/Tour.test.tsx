@@ -28,6 +28,11 @@ describe('Tour', () => {
     expect(localStorage.getItem(TOUR_KEY)).toBe('done')
   })
 
+  it('walks through the four tabs: welcome, the Practice hub, Study, then AI feedback', () => {
+    expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Welcome to Fluent90', 'Practice', 'Study', 'AI feedback'])
+    expect(TOUR_STEPS[1].body).toMatch(/mock tests/)
+  })
+
   it('Esc and Skip tour close it for good; it does not come back once seen', async () => {
     const user = userEvent.setup()
     const { unmount } = render(<Tour />)
