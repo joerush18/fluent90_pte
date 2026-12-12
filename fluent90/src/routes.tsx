@@ -16,6 +16,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/practice" element={<PracticePicker />} />
         <Route path="/practice/:typeId" element={<PracticeRunner />} />
+        <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
         <Route path="/mock" element={<MockHome />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/settings" element={<Settings />} />

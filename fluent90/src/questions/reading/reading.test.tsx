@@ -52,6 +52,7 @@ describe('Reading screens', () => {
       <MemoryRouter initialEntries={[`/practice/reorder-paragraphs?q=${q.id}`]}>
         <Routes>
           <Route path="/practice/:typeId" element={<PracticeRunner />} />
+          <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
         </Routes>
       </MemoryRouter>,
     )

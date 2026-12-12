@@ -40,6 +40,7 @@ function runner(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/practice/:typeId" element={<PracticeRunner />} />
+          <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
       </Routes>
     </MemoryRouter>,
   )

@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { resetDbForTests } from '../storage/db'
-import PracticeRunner, { scoringMessage } from './PracticeRunner'
+import PracticeRunner, { practicePath, scoringMessage } from './PracticeRunner'
 
 vi.mock('../content', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../content')>()
@@ -16,6 +16,67 @@ vi.mock('../content', async (importOriginal) => {
 
 beforeEach(() => resetDbForTests())
 
+function Probe() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  return (
+    <>
+      <p data-testid="path">{pathname}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  )
+}
+
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/practice/:typeId" element={<PracticeRunner />} />
+        <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
+      </Routes>
+      <Probe />
+    </MemoryRouter>,
+  )
+
+describe('practice addresses', () => {
+  it('builds module and question paths', () => {
+    expect(practicePath('read-aloud')).toBe('/practice/read-aloud')
+    expect(practicePath('read-aloud', 'read-aloud-03')).toBe('/practice/read-aloud/read-aloud-03')
+  })
+
+  it('opens the question named in the path', () => {
+    at('/practice/read-aloud/read-aloud-03')
+    expect(screen.getByText('Question 3 of 8')).toBeInTheDocument()
+  })
+
+  it('redirects an old ?q link to the path form', () => {
+    at('/practice/read-aloud?q=read-aloud-03')
+    expect(screen.getByTestId('path')).toHaveTextContent('/practice/read-aloud/read-aloud-03')
+    expect(screen.getByText('Question 3 of 8')).toBeInTheDocument()
+  })
+
+  it('opens the first question for an unknown id', () => {
+    at('/practice/read-aloud/nope')
+    expect(screen.getByText('Question 1 of 8')).toBeInTheDocument()
+  })
+
+  it('Next pushes history, so Back returns to the previous question', async () => {
+    const user = userEvent.setup()
+    at('/practice/read-aloud/read-aloud-01')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/practice/read-aloud/read-aloud-02')
+    await user.click(screen.getByRole('button', { name: 'Browser back' }))
+    expect(screen.getByText('Question 1 of 8')).toBeInTheDocument()
+  })
+
+  it('links back to the module page', () => {
+    at('/practice/read-aloud/read-aloud-02')
+    expect(screen.getByRole('link', { name: 'Back to Read Aloud' })).toHaveAttribute('href', '/practice/read-aloud')
+  })
+})
+
 describe('PracticeRunner', () => {
   it('hides "Next question" and disables navigation when a type has only one question', async () => {
     const user = userEvent.setup()
@@ -23,6 +84,7 @@ describe('PracticeRunner', () => {
       <MemoryRouter initialEntries={['/practice/reading-mc-single']}>
         <Routes>
           <Route path="/practice/:typeId" element={<PracticeRunner />} />
+          <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
         </Routes>
       </MemoryRouter>,
     )

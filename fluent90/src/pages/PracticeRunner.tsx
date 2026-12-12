@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import ResultPanel from '../components/results/ResultPanel'
 import { getQuestions } from '../content'
@@ -21,16 +21,21 @@ export function scoringMessage(provider: ProviderId, type: QuestionTypeId): stri
   return `Scoring with AI… usually a few seconds; if the provider is slow or busy, up to ${minutes} minutes.`
 }
 
-function BackLink() {
+/** `/practice/<type>` is the module page; add a question id for the practice screen. */
+export function practicePath(type: QuestionTypeId, questionId?: string): string {
+  return questionId ? `/practice/${type}/${questionId}` : `/practice/${type}`
+}
+
+function BackLink({ to = '/practice', label = 'All question types' }: { to?: string; label?: string }) {
   return (
     <Link
-      to="/practice"
+      to={to}
       className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-white"
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden>
         <path d="M12.6 4.6 7.2 10l5.4 5.4-1.4 1.4L4.4 10l6.8-6.8z" />
       </svg>
-      All question types
+      {label}
     </Link>
   )
 }
@@ -46,7 +51,8 @@ function Unavailable({ title, body }: { title: string; body: string }) {
 }
 
 export default function PracticeRunner() {
-  const { typeId } = useParams()
+  const { typeId, questionId } = useParams()
+  const [params] = useSearchParams()
   if (!typeId || !Object.hasOwn(QUESTION_TYPES, typeId)) {
     return <Unavailable title="Unknown question type" body="That practice page does not exist." />
   }
@@ -59,19 +65,22 @@ export default function PracticeRunner() {
       />
     )
   }
-  return <Runner key={type} type={type} questions={getQuestions(type)} />
+  // Old links: /practice/<type>?q=<id> → /practice/<type>/<id>
+  const oldId = params.get('q')
+  if (!questionId && oldId) return <Navigate replace to={practicePath(type, oldId)} />
+  return <Runner key={type} type={type} questions={getQuestions(type)} questionId={questionId} />
 }
 
-function Runner({ type, questions }: { type: QuestionTypeId; questions: Question[] }) {
+function Runner({ type, questions, questionId }: { type: QuestionTypeId; questions: Question[]; questionId?: string }) {
   const def = QUESTION_TYPES[type]
-  const [params, setParams] = useSearchParams()
-  const found = questions.findIndex((q) => q.id === params.get('q'))
+  const navigate = useNavigate()
+  const found = questions.findIndex((q) => q.id === questionId)
   const index = found < 0 ? 0 : found
   const question = questions[index]
   const total = questions.length
 
   function go(i: number) {
-    setParams({ q: questions[(i + total) % total].id })
+    navigate(practicePath(type, questions[(i + total) % total].id))
   }
 
   function random() {
@@ -83,7 +92,7 @@ function Runner({ type, questions }: { type: QuestionTypeId; questions: Question
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <header className="space-y-5">
-        <BackLink />
+        <BackLink to={practicePath(type)} label={`Back to ${def.label}`} />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
