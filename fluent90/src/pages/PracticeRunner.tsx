@@ -30,7 +30,7 @@ export function BackLink({ to = '/practice', label = 'All question types' }: { t
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-white"
+      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-white"
     >
       <svg viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden>
         <path d="M12.6 4.6 7.2 10l5.4 5.4-1.4 1.4L4.4 10l6.8-6.8z" />

@@ -87,6 +87,7 @@ describe('App shell', () => {
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo
     at('/settings')
     const focus = vi.spyOn(document.getElementById('main')!, 'focus')
+    scrollTo.mockClear() // the page-start scroll on mount is not the button's
     expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull()
     Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
     act(() => {
@@ -98,6 +99,21 @@ describe('App shell', () => {
     expect(focus.mock.invocationCallOrder[0]).toBeLessThan(scrollTo.mock.invocationCallOrder[0])
     focus.mockRestore()
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
+  it('starts each new page at the top', async () => {
+    const user = userEvent.setup()
+    const scrollTo = vi.fn()
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo
+    at('/settings')
+    scrollTo.mockClear()
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Study' }))
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
+  it('leaves room under the page so Back to top never covers a bottom-right button', () => {
+    at('/settings')
+    expect(document.getElementById('main')!.className).toMatch(/(^|\s)pb-24(\s|$)/)
   })
 
   it('gives the theme button a 44px outlined tap target', () => {

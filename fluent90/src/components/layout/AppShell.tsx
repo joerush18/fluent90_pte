@@ -41,7 +41,12 @@ export function BrandMark({ className = 'h-8 w-8 text-[11px]' }: { className?: s
 const TOUR_AUTO_START = import.meta.env.MODE !== 'test'
 
 export default function AppShell() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+
+  // A new page starts at the top. Hash links (/practice#section-reading) scroll themselves.
+  useEffect(() => {
+    if (!hash) window.scrollTo?.(0, 0)
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const navRef = useRef<HTMLElement>(null)
   // On phones the links are a swipeable row: keep the current page's link in view.
   useEffect(() => {
@@ -90,7 +95,7 @@ export default function AppShell() {
           </nav>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
+      <main id="main" tabIndex={-1} className="flex-1 px-4 pb-24 pt-8 focus:outline-none sm:px-6 lg:px-10 lg:pt-10">
         <Outlet />
       </main>
       <footer className="px-4 pb-6 text-center text-xs text-slate-500 dark:text-slate-400">

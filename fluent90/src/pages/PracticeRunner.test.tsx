@@ -71,9 +71,12 @@ describe('practice addresses', () => {
     expect(screen.getByText('Question 1 of 8')).toBeInTheDocument()
   })
 
-  it('links back to the module page', () => {
+  it('links back to the module page with a 44px tap target', () => {
     at('/practice/read-aloud/read-aloud-02')
-    expect(screen.getByRole('link', { name: 'Back to Read Aloud' })).toHaveAttribute('href', '/practice/read-aloud')
+    const back = screen.getByRole('link', { name: 'Back to Read Aloud' })
+    expect(back).toHaveAttribute('href', '/practice/read-aloud')
+    expect(back.className).toContain('min-h-[44px]')
+    expect(back.className).toContain('text-slate-600')
   })
 })
 
