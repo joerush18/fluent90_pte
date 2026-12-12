@@ -48,6 +48,41 @@ describe('App shell', () => {
     expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument()
   })
 
+  it('puts the navigation in one floating top bar, not a sidebar', () => {
+    at('/settings')
+    const bar = screen.getByRole('navigation', { name: 'Main' }).closest('header')!
+    expect(bar).not.toBeNull()
+    expect(bar.className).toContain('sticky')
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Dark mode' })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('scrolls the current page link into view in the top bar (phones swipe the row)', () => {
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    at('/dashboard')
+    expect(spy).toHaveBeenCalled()
+    expect(spy.mock.contexts.at(-1)).toBe(screen.getByRole('link', { name: 'Dashboard' }))
+    expect(spy.mock.calls.at(-1)?.[0]).toMatchObject({ block: 'nearest', inline: 'nearest' })
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('gives the theme button a 44px outlined tap target', () => {
+    at('/settings')
+    const cls = screen.getByRole('button', { name: 'Dark mode' }).className
+    expect(cls).toContain('h-11')
+    expect(cls).toContain('w-11')
+    expect(cls).toContain('border-[3px]')
+  })
+
+  it('shows the Pearson disclaimer once, in the footer', () => {
+    at('/settings')
+    const notes = screen.getAllByText('Not affiliated with Pearson. All practice content is original.')
+    expect(notes).toHaveLength(1)
+    expect(screen.getByRole('contentinfo')).toContainElement(notes[0])
+  })
+
   it('has a skip link to the main content', () => {
     at('/')
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')

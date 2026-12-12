@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import Tour from '../onboarding/Tour'
 import ThemeToggle from './ThemeToggle'
 
@@ -37,63 +38,63 @@ export function BrandMark({ className = 'h-8 w-8 text-[11px]' }: { className?: s
 const TOUR_AUTO_START = import.meta.env.MODE !== 'test'
 
 export default function AppShell() {
+  const { pathname } = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+  // On phones the links are a swipeable row: keep the current page's link in view.
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [pathname])
+
   return (
-    <div className="min-h-screen bg-white text-slate-900 md:flex dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <a
         href="#main"
         className={`sr-only z-50 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 ${focusRing}`}
       >
         Skip to content
       </a>
-      <aside className="border-b-[3px] border-ink bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r-[3px] dark:border-slate-500 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-3 px-4 pt-4 md:px-5 md:pt-6">
-          <Link to="/" className={`flex items-center gap-2.5 rounded-lg ${focusRing}`}>
+      {/* Floating top bar: an outlined card that stays pinned while the page scrolls. */}
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4 lg:px-10">
+        <div className="clay-sm mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 sm:px-4 md:flex-nowrap">
+          <Link to="/" className={`flex shrink-0 items-center gap-2.5 rounded-lg py-1 ${focusRing}`}>
             <BrandMark />
             <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white">Fluent90</span>
           </Link>
-          <div className="md:hidden">
+          <div className="ml-auto md:order-last md:ml-0">
             <ThemeToggle />
           </div>
+          <nav ref={navRef} aria-label="Main" className="-mx-1 w-full overflow-x-auto md:mx-auto md:w-auto">
+            <ul className="flex gap-1 px-1 py-1">
+              {links.map((l) => (
+                <li key={l.to} className="shrink-0">
+                  <NavLink
+                    to={l.to}
+                    end={l.end}
+                    className={({ isActive }) =>
+                      `flex min-h-[44px] items-center gap-2 rounded-xl border-[3px] px-3 text-sm font-bold transition ${focusRing} ${
+                        isActive
+                          ? 'border-ink bg-pastel-blue text-ink shadow-[3px_3px_0_#2D3748] dark:shadow-[3px_3px_0_#0B0F19]'
+                          : 'border-transparent text-slate-600 hover:bg-band hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                      }`
+                    }
+                  >
+                    <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 fill-current opacity-80" aria-hidden>
+                      <path d={ICONS[l.icon]} />
+                    </svg>
+                    {l.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-        <nav aria-label="Main" className="overflow-x-auto px-2 py-3 md:mt-6 md:flex-1 md:px-3 md:py-0">
-          <ul className="flex gap-1 md:flex-col">
-            {links.map((l) => (
-              <li key={l.to} className="shrink-0">
-                <NavLink
-                  to={l.to}
-                  end={l.end}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${focusRing} ${
-                      isActive
-                        ? 'clay-sm !bg-pastel-blue font-bold !text-ink'
-                        : 'border-[3px] border-transparent text-slate-600 hover:bg-band hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
-                    }`
-                  }
-                >
-                  <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0 fill-current opacity-80" aria-hidden>
-                    <path d={ICONS[l.icon]} />
-                  </svg>
-                  {l.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <p className="hidden px-5 pb-6 text-xs leading-5 text-slate-500 md:block dark:text-slate-400">
-          Not affiliated with Pearson. All practice content is original.
-        </p>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="hidden h-14 items-center justify-end border-b-2 border-slate-200 px-6 md:flex dark:border-slate-800">
-          <ThemeToggle />
-        </header>
-        <main id="main" tabIndex={-1} className="flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
-          <Outlet />
-        </main>
-        <footer className="px-4 pb-6 text-center text-xs text-slate-500 md:hidden dark:text-slate-400">
-          Not affiliated with Pearson. All practice content is original.
-        </footer>
-      </div>
+      </header>
+      <main id="main" tabIndex={-1} className="flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
+        <Outlet />
+      </main>
+      <footer className="px-4 pb-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        Not affiliated with Pearson. All practice content is original.
+      </footer>
       <Tour autoStart={TOUR_AUTO_START} />
     </div>
   )

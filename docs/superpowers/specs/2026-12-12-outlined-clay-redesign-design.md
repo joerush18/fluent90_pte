@@ -23,3 +23,7 @@ Reuse the palette-remap mechanism and component class layer from the Sunny branc
 ## Left to the builder
 
 Exact intermediate shades of the two scales (within the contrast tests), which secondary surfaces get `.clay` vs `.clay-sm`, icon shapes.
+
+## Update (2026-12-12): floating top bar
+
+At the owner's request the sidebar was replaced by a floating top bar: an outlined card pinned to the top while scrolling, with the logo on the left, the five links in the middle (current page as an outlined pastel-blue pill) and the theme button on the right. On phones the links become a swipeable row inside the bar that scrolls to the current page. The Pearson disclaimer moved to a page footer.
