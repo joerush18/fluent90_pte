@@ -10,8 +10,12 @@ export interface AudioPlayerBoxProps {
   onEnded: () => void
 }
 
+/** Browsers refuse to start audio or speech before the page has had a click (Chrome: "not-allowed"). */
+const canAutoplay = () => (typeof navigator === 'undefined' ? true : navigator.userActivation?.hasBeenActive ?? true)
+
 export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnded }: AudioPlayerBoxProps) {
   const [playing, setPlaying] = useState(false)
+  const [needsClick, setNeedsClick] = useState(false)
   const [finished, setFinished] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
   const onEndedRef = useRef(onEnded)
@@ -36,6 +40,7 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
     const ctl = new AbortController()
     abortRef.current = ctl
     const { src, text, turns } = contentRef.current
+    setNeedsClick(false)
     setPlaying(true)
     setFinished(false)
     if (src) {
@@ -53,7 +58,9 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
   }, [finish])
 
   useEffect(() => {
-    play()
+    // Opened by a direct link or a reload: wait for a click instead of failing silently.
+    if (canAutoplay()) play()
+    else setNeedsClick(true)
     return () => {
       runId.current++ // invalidate pending callbacks
       abortRef.current?.abort()
@@ -64,8 +71,13 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
-      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{playing ? 'Playing…' : finished ? 'Audio finished' : 'Audio'}</p>
+      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{playing ? 'Playing…' : finished ? 'Audio finished' : needsClick ? 'Press Play to hear the recording.' : 'Audio'}</p>
       {src && <audio ref={audioRef} src={src} onEnded={() => finish(runId.current)} />}
+      {needsClick && (
+        <button type="button" onClick={play} className="mt-2 min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
+          Play audio
+        </button>
+      )}
       {replayAllowed && finished && (
         <button type="button" onClick={play} className="mt-2 rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
           Replay
