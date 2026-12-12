@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
@@ -48,24 +48,52 @@ describe('App shell', () => {
     expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument()
   })
 
-  it('puts the navigation in one floating top bar, not a sidebar', () => {
+  it('has four top-bar links in order and is not pinned', () => {
     at('/settings')
-    const bar = screen.getByRole('navigation', { name: 'Main' }).closest('header')!
-    expect(bar).not.toBeNull()
-    expect(bar.className).toContain('sticky')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Practice', 'Study', 'Settings'])
+    expect(nav.closest('header')!.className).not.toContain('sticky')
     expect(screen.queryByRole('complementary')).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Dark mode' })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each(['/dashboard', '/mock', '/practice'])('marks Practice active on %s', (path) => {
+    at(path)
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Practice' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('marks Study active on study pages', () => {
+    at('/study')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Study' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('scrolls the current page link into view in the top bar (phones swipe the row)', () => {
     const spy = vi.fn()
     Element.prototype.scrollIntoView = spy
-    at('/dashboard')
+    at('/settings')
     expect(spy).toHaveBeenCalled()
-    expect(spy.mock.contexts.at(-1)).toBe(screen.getByRole('link', { name: 'Dashboard' }))
+    expect(spy.mock.contexts.at(-1)).toBe(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Settings' }))
     expect(spy.mock.calls.at(-1)?.[0]).toMatchObject({ block: 'nearest', inline: 'nearest' })
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('shows Back to top only after scrolling a screen, and scrolls up', async () => {
+    const user = userEvent.setup()
+    const scrollTo = vi.fn()
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo
+    at('/settings')
+    expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull()
+    Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    await user.click(screen.getByRole('button', { name: 'Back to top' }))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   })
 
   it('gives the theme button a 44px outlined tap target', () => {
