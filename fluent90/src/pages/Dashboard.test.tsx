@@ -107,17 +107,15 @@ describe('Dashboard', () => {
 
 describe('buildDashboard with auto-recorded attempts', () => {
   it('leaves them out of the estimate, window count and weakest types', () => {
-    const now = Date.now()
-    const d = buildDashboard(
-      [
-        att('reading-mc-single', 100),
-        att('reading-mc-single', 100),
-        att('reading-mc-single', 0, 0, { auto: true }),
-        att('reorder-paragraphs', 0, 0, { auto: true }),
-        att('reorder-paragraphs', 0, 0, { auto: true }),
-      ],
-      now,
-    )
+    const attempts = [
+      att('reading-mc-single', 100),
+      att('reading-mc-single', 100),
+      att('reading-mc-single', 0, 0, { auto: true }),
+      att('reorder-paragraphs', 0, 0, { auto: true }),
+      att('reorder-paragraphs', 0, 0, { auto: true }),
+    ]
+    // Read the clock after creating them: a tick in between would put them in the future.
+    const d = buildDashboard(attempts, Date.now())
     expect(d.windowCount).toBe(2)
     expect(d.estimate?.skills.reading).toBe(90)
     expect(d.weakest.map((w) => w.type)).toEqual(['reading-mc-single'])
