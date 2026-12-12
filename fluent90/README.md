@@ -50,6 +50,11 @@ device asks for reduced motion. The mock exam stays deliberately flat, like the 
   scores on the 10–90 scale.
 - **Dashboard:** estimated overall and skill scores for the last 30 days, a 30-day trend chart, your 5 weakest
   question types (each links to its practice page), recent attempts and a daily streak.
+- **Listening audio:** recordings are read by the browser's speech voice. If a page opens without a click
+  first, a Play button appears, because browsers block speech until then. If the browser voice is silent,
+  Settings → Listening voice switches to Gemini's voice (`gemini-3.8-flash-lite-tts`) using your own free Gemini
+  key. Each clip is made once and kept in the browser's Cache Storage. Only the script is sent to Google, and the
+  browser voice takes over if Gemini fails.
 - **Answer review:** the answer key for objective types, and a model answer, transcript and recording playback for
   speaking and writing.
 - **Accessible:** keyboard support on every question (including Re-order Paragraphs: Alt + ↑/↓), visible focus rings,

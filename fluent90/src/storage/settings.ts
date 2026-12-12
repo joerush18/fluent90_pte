@@ -8,6 +8,8 @@ export type Settings = {
   ollamaModel?: string
   geminiModel?: string
   groqModel?: string
+  /** Speak listening recordings with Gemini (needs geminiKey) instead of browser speech. */
+  geminiVoice?: boolean
 }
 
 const KEY = 'fluent90.settings'
@@ -30,6 +32,7 @@ export function loadSettings(): Settings {
       s.provider = o.provider as ProviderId
     }
     if (typeof o.ollamaUrl === 'string' && o.ollamaUrl.trim()) s.ollamaUrl = o.ollamaUrl
+    if (typeof o.geminiVoice === 'boolean') s.geminiVoice = o.geminiVoice
     for (const k of OPTIONAL_STRINGS) {
       const v = o[k]
       if (typeof v === 'string') s[k] = v

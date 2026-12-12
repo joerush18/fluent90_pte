@@ -84,6 +84,14 @@ describe('storage', () => {
     localStorage.removeItem('fluent90.settings')
   })
 
+  it('loadSettings keeps the Gemini voice switch only when it is a boolean', () => {
+    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: true }))
+    expect(loadSettings().geminiVoice).toBe(true)
+    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: 'yes' }))
+    expect(loadSettings().geminiVoice).toBeUndefined()
+    localStorage.removeItem('fluent90.settings')
+  })
+
   it('import rejects malformed records without writing anything', async () => {
     await saveAttempt(mk('a', 'x', 1))
     const bad = { version: 1, attempts: [mk('b', 'x', 2), null], mockSessions: [] }

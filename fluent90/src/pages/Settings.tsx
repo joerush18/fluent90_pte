@@ -3,6 +3,7 @@ import { AiError, DEFAULT_MODELS, PROVIDER_LABELS, getProvider } from '../ai/pro
 import Button from '../components/ui/Button'
 import type { ProviderId } from '../domain/types'
 import { exportBackup, importBackup } from '../storage/backup'
+import { geminiSpeech } from '../audio/geminiTts'
 import { DEFAULT_OLLAMA_URL, PROVIDER_IDS, loadSettings, saveSettings, type Settings as SettingsT } from '../storage/settings'
 
 const inputCls =
@@ -100,6 +101,7 @@ export default function Settings() {
   const [s, setS] = useState<SettingsT>(loadSettings)
   const [testStatus, setTestStatus] = useState<Status>(null)
   const [backupStatus, setBackupStatus] = useState<Status>(null)
+  const [voiceStatus, setVoiceStatus] = useState<Status>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   /** Every change is saved straight away (to this browser's localStorage only). */
@@ -124,6 +126,21 @@ export default function Settings() {
     } catch (e) {
       // AiError messages never contain the key; other errors get a generic text.
       setTestStatus({ kind: 'error', text: `Connection failed: ${e instanceof AiError ? e.message : 'unexpected error'}.` })
+    }
+  }
+
+  async function testVoice() {
+    setVoiceStatus({ kind: 'busy', text: 'Making a sample…' })
+    try {
+      const blob = await geminiSpeech('This is the Gemini voice for your listening practice.', 'Kore', s.geminiKey ?? '')
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      audio.onended = () => URL.revokeObjectURL(url)
+      await audio.play()
+      setVoiceStatus({ kind: 'ok', text: 'Gemini voice works. Listening questions will use it.' })
+    } catch (e) {
+      // AiError messages never contain the key; other errors get a generic text.
+      setVoiceStatus({ kind: 'error', text: `Voice test failed: ${e instanceof AiError ? e.message : 'the sample could not be played'}.` })
     }
   }
 
@@ -296,6 +313,39 @@ export default function Settings() {
           </Button>
         </div>
         <StatusLine status={testStatus} />
+      </Card>
+
+      <Card title="Listening voice">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Listening recordings use your browser's voice. If you cannot hear it, switch on the Gemini voice: Gemini reads
+          each recording once with your free Gemini key, and the clip is kept in this browser for next time. Only the
+          recording's script is sent to Google.
+        </p>
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-slate-800 dark:text-slate-100">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-indigo-600"
+            checked={!!s.geminiVoice}
+            onChange={(e) => {
+              update({ geminiVoice: e.target.checked })
+              setVoiceStatus(null)
+            }}
+          />
+          Use Gemini voice for listening audio
+        </label>
+        {s.geminiVoice && s.provider !== 'gemini' && (
+          <Field label="Gemini API key" hint="Create a free key at aistudio.google.com → Get API key.">
+            {(id) => <KeyInput id={id} value={s.geminiKey ?? ''} onChange={(v) => update({ geminiKey: v })} />}
+          </Field>
+        )}
+        {s.geminiVoice && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => void testVoice()} disabled={!s.geminiKey?.trim() || voiceStatus?.kind === 'busy'}>
+              Test voice
+            </Button>
+          </div>
+        )}
+        <StatusLine status={voiceStatus} />
       </Card>
 
       <Card title="Backup">
