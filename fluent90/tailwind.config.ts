@@ -7,17 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Sunny Playground: existing slate/indigo classes become cocoa/coral.
-        slate: PALETTE.cocoa,
-        indigo: PALETTE.coral,
-        cocoa: PALETTE.cocoa,
-        coral: PALETTE.coral,
-        cream: PALETTE.cream,
-        card: PALETTE.card,
+        // Ocean & Mint: indigo-* classes become the blue primary.
+        slate: PALETTE.slate,
+        indigo: PALETTE.blue,
         ink: PALETTE.ink,
-        sun: PALETTE.sun,
-        'sky-clay': PALETTE.sky,
-        leaf: PALETTE.leaf,
+        band: PALETTE.band,
+        'mint-band': PALETTE.mintBand,
+        primary: PALETTE.primary,
+        mint: PALETTE.mint,
+        'pastel-blue': PALETTE.pastelBlue,
+        'pastel-mint': PALETTE.pastelMint,
+        lemon: PALETTE.lemon,
+        'pink-pastel': PALETTE.pink,
       },
       fontFamily: {
         sans: ['Nunito', 'ui-sans-serif', 'system-ui', 'sans-serif'],

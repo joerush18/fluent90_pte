@@ -8,24 +8,24 @@
   --series-2: #f47230;
   --series-3: #00b894;
   --series-4: #f2a600;
-  --chart-grid: #f2dcc0;
-  --chart-axis: #7f5f3d;
-  --chart-surface: #fffdf8;
-  --chart-text: #3a2a12;
+  --chart-grid: #e2e8f0;
+  --chart-axis: #64748b;
+  --chart-surface: #ffffff;
+  --chart-text: #2d3748;
 }
 .dark {
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
   --series-4: #d28e05;
-  --chart-grid: #3f2e1a;
-  --chart-axis: #c2a27e;
-  --chart-surface: #2a1f10;
-  --chart-text: #fcebd2;
+  --chart-grid: #2d3748;
+  --chart-axis: #a0aec0;
+  --chart-surface: #1a202c;
+  --chart-text: #f1f5f9;
 }
 
 body {
-  @apply bg-slate-50 font-sans text-base leading-normal text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-white font-sans text-base leading-normal text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
 
 h1,
@@ -34,140 +34,132 @@ h3 {
   @apply font-display;
 }
 
-/* Clay kit (Sunny Playground). Shadows are warm-tinted, never grey. */
+/* Outlined clay kit (Ocean & Mint): thick ink outlines, hard offset shadows. */
 @layer components {
   .clay {
     border-radius: 24px;
-    border: 3px solid rgba(255, 255, 255, 0.75);
-    background-color: #fffdf8;
+    border: 3px solid #2d3748;
+    background-color: #ffffff;
     box-shadow:
-      10px 10px 22px rgba(214, 150, 60, 0.22),
-      -8px -8px 18px rgba(255, 255, 255, 0.9),
-      inset -4px -4px 10px rgba(214, 150, 60, 0.1),
-      inset 4px 4px 10px rgba(255, 255, 255, 0.9);
+      6px 6px 0 #2d3748,
+      inset 0 -4px 0 rgba(0, 0, 0, 0.08);
     transition:
-      transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      box-shadow 200ms ease-out;
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out;
   }
   .clay-sm {
     border-radius: 16px;
-    border: 2px solid rgba(255, 255, 255, 0.75);
-    background-color: #fffdf8;
-    box-shadow:
-      6px 6px 14px rgba(214, 150, 60, 0.2),
-      -5px -5px 12px rgba(255, 255, 255, 0.85),
-      inset -3px -3px 7px rgba(214, 150, 60, 0.08),
-      inset 3px 3px 7px rgba(255, 255, 255, 0.9);
+    border: 3px solid #2d3748;
+    background-color: #ffffff;
+    box-shadow: 4px 4px 0 #2d3748;
   }
   .clay-inset {
     border-radius: 999px;
-    background-color: #fcebd2;
-    box-shadow:
-      inset 3px 3px 6px rgba(160, 105, 40, 0.22),
-      inset -3px -3px 6px rgba(255, 255, 255, 0.85);
+    border: 2px solid #2d3748;
+    background-color: #ffffff;
   }
   .clay-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     border-radius: 999px;
-    padding: 0.25rem 0.75rem;
+    border: 2px solid #2d3748;
+    padding: 0.125rem 0.75rem;
     font-size: 0.8125rem;
     font-weight: 700;
-    background-color: #fffdf8;
-    box-shadow:
-      3px 3px 8px rgba(214, 150, 60, 0.2),
-      inset -2px -2px 4px rgba(214, 150, 60, 0.1),
-      inset 2px 2px 4px rgba(255, 255, 255, 0.9);
+    color: #2d3748;
+    background-color: #ffffff;
   }
   .clay-btn {
     display: inline-flex;
-    min-height: 44px;
+    min-height: 48px;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 999px;
-    padding: 0 1.4rem;
-    font-weight: 700;
-    color: #3a2a12;
+    border-radius: 16px;
+    border: 3px solid #2d3748;
+    padding: 0 1.375rem;
+    font-weight: 800;
+    color: #2d3748;
+    background-color: #ffffff;
+    box-shadow: 4px 4px 0 #2d3748;
     cursor: pointer;
     transition:
-      transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      box-shadow 200ms ease-out,
-      filter 200ms ease-out;
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out,
+      background-color 150ms ease-out;
   }
   .clay-btn:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.03);
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #2d3748;
   }
   .clay-btn:active {
-    transform: translateY(2px) scale(0.98);
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 #2d3748;
   }
   .clay-btn:focus-visible {
-    outline: 3px solid #3a2a12;
-    outline-offset: 3px;
+    outline: 3px solid #2d3748;
+    outline-offset: 4px;
   }
-  .clay-btn-coral {
-    background-color: #ff7a59;
-    box-shadow:
-      6px 6px 14px rgba(255, 122, 89, 0.45),
-      inset -3px -3px 6px rgba(0, 0, 0, 0.12),
-      inset 3px 3px 6px rgba(255, 255, 255, 0.45);
+  .clay-btn-primary {
+    background-color: #2563eb;
+    color: #ffffff;
   }
-  .clay-btn-sun {
-    background-color: #ffc93c;
-    box-shadow:
-      6px 6px 14px rgba(230, 165, 20, 0.45),
-      inset -3px -3px 6px rgba(0, 0, 0, 0.1),
-      inset 3px 3px 6px rgba(255, 255, 255, 0.5);
+  .clay-btn-primary:hover {
+    background-color: #1d4ed8;
   }
   .clay-btn-ghost {
-    background-color: #fffdf8;
-    box-shadow:
-      6px 6px 14px rgba(214, 150, 60, 0.22),
-      inset -3px -3px 6px rgba(214, 150, 60, 0.1),
-      inset 3px 3px 6px rgba(255, 255, 255, 0.9);
+    background-color: #ffffff;
   }
-  .clay-btn:active.clay-btn-coral,
-  .clay-btn:active.clay-btn-sun,
-  .clay-btn:active.clay-btn-ghost {
-    box-shadow:
-      2px 2px 5px rgba(160, 105, 40, 0.3),
-      inset -2px -2px 4px rgba(0, 0, 0, 0.08),
-      inset 2px 2px 4px rgba(255, 255, 255, 0.4);
+  .clay-btn-mint {
+    background-color: #a7f3d0;
+  }
+  .clay-band {
+    background-color: #bfdbfe;
   }
 
-  /* Cocoa night */
+  /* Dark mode: light outlines keep edges visible; shadows go near-black. */
   .dark .clay,
   .dark .clay-sm {
-    border-color: rgba(255, 255, 255, 0.04);
-    background-color: #2a1f10;
+    border-color: #a0aec0;
+    background-color: #1a202c;
+  }
+  .dark .clay {
     box-shadow:
-      8px 8px 18px rgba(0, 0, 0, 0.45),
-      -4px -4px 12px rgba(255, 220, 170, 0.04),
-      inset -3px -3px 8px rgba(0, 0, 0, 0.3),
-      inset 3px 3px 8px rgba(255, 220, 170, 0.05);
+      6px 6px 0 #0b0f19,
+      inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+  }
+  .dark .clay-sm {
+    box-shadow: 4px 4px 0 #0b0f19;
   }
   .dark .clay-inset {
-    background-color: #1f160a;
-    box-shadow:
-      inset 3px 3px 6px rgba(0, 0, 0, 0.5),
-      inset -2px -2px 5px rgba(255, 220, 170, 0.05);
+    border-color: #a0aec0;
+    background-color: #1a202c;
   }
-  .dark .clay-chip,
+  .dark .clay-chip {
+    border-color: #a0aec0;
+    background-color: #2d3748;
+    color: #f1f5f9;
+  }
+  .dark .clay-btn {
+    border-color: #a0aec0;
+    box-shadow: 4px 4px 0 #0b0f19;
+  }
+  .dark .clay-btn:hover {
+    box-shadow: 6px 6px 0 #0b0f19;
+  }
+  .dark .clay-btn:active {
+    box-shadow: 1px 1px 0 #0b0f19;
+  }
   .dark .clay-btn-ghost {
-    background-color: #2a1f10;
-    color: #fcebd2;
-    box-shadow:
-      4px 4px 10px rgba(0, 0, 0, 0.45),
-      inset 2px 2px 4px rgba(255, 220, 170, 0.06);
+    background-color: #2d3748;
+    color: #f1f5f9;
   }
   .dark .clay-btn:focus-visible {
-    outline-color: #ffc93c;
+    outline-color: #a0aec0;
   }
-  /* The sunshine band stays sunny in dark mode, so its focus outline stays ink. */
-  .dark .clay-band-sun .clay-btn:focus-visible {
-    outline-color: #3a2a12;
+  .dark .clay-band {
+    background-color: #1e3a5f;
   }
 }
 

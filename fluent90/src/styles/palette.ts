@@ -1,46 +1,27 @@
+import colors from 'tailwindcss/colors'
+
 /**
- * Sunny Playground palette. Tailwind's `slate` is remapped to `cocoa` and
- * `indigo` to `coral` (see tailwind.config.ts), so existing classes pick it up.
+ * Ocean & Mint palette for the outlined clay look. Tailwind's `slate` stays the
+ * default cool slate and `indigo` is remapped to the default `blue` scale (see
+ * tailwind.config.ts), so existing indigo-* classes become the blue primary.
  */
-type Scale = Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950, string>
-
-const cocoa: Scale = {
-  50: '#FFF6E6',
-  100: '#FCEBD2',
-  200: '#F2DCC0',
-  300: '#E0C6A6',
-  400: '#C2A27E',
-  500: '#7F5F3D',
-  600: '#664A2D',
-  700: '#523B22',
-  800: '#3F2E1A',
-  900: '#3A2A12',
-  950: '#1F160A',
-}
-
-const coral: Scale = {
-  50: '#FFF1EC',
-  100: '#FFE2D7',
-  200: '#FFC6B2',
-  300: '#FFA286',
-  400: '#FF7A59',
-  500: '#F15F3B',
-  600: '#C2410C',
-  700: '#A3360E',
-  800: '#842D10',
-  900: '#6B2610',
-  950: '#3D1206',
-}
-
 export const PALETTE = {
-  cocoa,
-  coral,
-  cream: cocoa[50],
-  card: '#FFFDF8',
-  ink: '#3A2A12',
-  sun: '#FFC93C',
-  sky: '#3DB5FF',
-  leaf: '#4ADE80',
+  slate: colors.slate,
+  blue: colors.blue,
+  ink: '#2D3748',
+  band: '#EFF6FF',
+  mintBand: '#F0FDF4',
+  primary: '#2563EB',
+  primaryHover: '#1D4ED8',
+  mint: '#34D399',
+  pastelBlue: '#BFDBFE',
+  pastelMint: '#A7F3D0',
+  lemon: '#FDE68A',
+  pink: '#FBCFE8',
+  darkSurface: '#1A202C',
+  darkRaised: '#2D3748',
+  darkShadow: '#0B0F19',
+  darkOutline: '#A0AEC0',
 } as const
 
 function luminance(hex: string): number {
