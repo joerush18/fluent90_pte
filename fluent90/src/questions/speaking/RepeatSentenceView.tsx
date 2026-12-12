@@ -4,7 +4,7 @@ import { Instruction } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import SpeakingTask from './SpeakingTask'
 
-export default function RepeatSentenceView({ question, strict, disabled, onSubmit, onSkip }: QuestionViewProps<RepeatSentence>) {
+export default function RepeatSentenceView({ question, strict, disabled, onSubmit, onSkip, submitSignal }: QuestionViewProps<RepeatSentence>) {
   return (
     <div className="space-y-6">
       <Instruction>
@@ -17,6 +17,7 @@ export default function RepeatSentenceView({ question, strict, disabled, onSubmi
         disabled={disabled}
         onSubmit={onSubmit}
         onSkip={onSkip}
+        submitSignal={submitSignal}
         // Speaking recordings play once: a replay would be picked up by the microphone.
         audio={(onEnded) => <QuestionAudio key={question.id} question={question} strict onEnded={onEnded} />}
       />

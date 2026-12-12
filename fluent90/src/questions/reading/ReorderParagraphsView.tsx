@@ -13,7 +13,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
   return next
 }
 
-export default function ReorderParagraphsView({ question, disabled, onSubmit }: QuestionViewProps<ReorderParagraphs>) {
+export default function ReorderParagraphsView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<ReorderParagraphs>) {
   const initial = useMemo(
     () => derangedOrder(question.paragraphs.length, question.id).map((i) => question.paragraphs[i].id),
     [question],
@@ -145,7 +145,9 @@ export default function ReorderParagraphsView({ question, disabled, onSubmit }: 
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
-      <SubmitBar disabled={disabled} onSubmit={() => onSubmit(order)} />
+      <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal} disabled={disabled} onSubmit={() => onSubmit(order)} />
     </div>
   )
 }

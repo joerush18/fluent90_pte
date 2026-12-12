@@ -4,7 +4,7 @@ import { Instruction } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import WritingResponse from './WritingResponse'
 
-export default function SummarizeSpokenTextView({ question, strict, disabled, onSubmit }: QuestionViewProps<SummarizeSpokenText>) {
+export default function SummarizeSpokenTextView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<SummarizeSpokenText>) {
   return (
     <div className="space-y-6">
       <Instruction>
@@ -17,6 +17,7 @@ export default function SummarizeSpokenTextView({ question, strict, disabled, on
         strict={strict}
         disabled={disabled}
         onSubmit={onSubmit}
+        submitSignal={submitSignal}
         target="50–70 words"
         rows={6}
         audio={(onAudioEnded) => (

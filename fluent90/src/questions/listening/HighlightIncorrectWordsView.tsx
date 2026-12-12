@@ -31,6 +31,7 @@ export default function HighlightIncorrectWordsView({
   strict,
   disabled,
   onSubmit,
+  submitSignal,
 }: QuestionViewProps<HighlightIncorrectWords>) {
   const words = useMemo(() => tokenize(question.displayed), [question.displayed])
   const spoken = useMemo(() => tokenize(audioText(question.audio)), [question.audio])
@@ -104,6 +105,8 @@ export default function HighlightIncorrectWordsView({
         </ul>
       )}
       <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal}
         disabled={disabled}
         onSubmit={() => onSubmit([...picked].sort((a, b) => a - b))}
         hint={`${picked.size} selected`}

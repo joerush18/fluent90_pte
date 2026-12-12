@@ -15,7 +15,7 @@ type Source = { word: number; fromBlank: number | null }
  * drag API, or placed by keyboard/click: pick a word, then pick a blank.
  * Activating a filled blank with nothing picked returns its word to the bank.
  */
-export default function ReadingFillBlanksView({ question, disabled, onSubmit }: QuestionViewProps<ReadingFillBlanks>) {
+export default function ReadingFillBlanksView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<ReadingFillBlanks>) {
   const parts = useMemo(() => splitBlanks(question.passage), [question.passage])
   const bank = useMemo(() => seededShuffle(question.bank, question.id), [question])
   /** slots[i] = index into `bank` of the word in blank i. */
@@ -170,6 +170,8 @@ export default function ReadingFillBlanksView({ question, disabled, onSubmit }: 
         {announcement}
       </p>
       <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal}
         disabled={disabled}
         onSubmit={() => onSubmit(slots.map((w) => (w == null ? '' : bank[w])))}
         hint={`${filled} of ${slots.length} blanks filled`}

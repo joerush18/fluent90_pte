@@ -1,13 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useRecorder, type RecordingTake } from '../../audio/useRecorder'
 import MicNotice from '../../components/flow/MicNotice'
+import { useSubmitSignal } from '../QuestionLayout'
 import RecorderBox from '../../components/flow/RecorderBox'
 import Timer from '../../components/flow/Timer'
 import Button from '../../components/ui/Button'
 import { TIMINGS } from '../../domain/questionTypes'
 import type { QuestionTypeId } from '../../domain/types'
 import { useQuestionFlow } from '../../flow/useQuestionFlow'
-import type { SpeakingResponse } from '../../scoring/basicSpeaking'
+import { EMPTY_SPEAKING_RESPONSE, type SpeakingResponse } from '../../scoring/basicSpeaking'
 
 type Props = {
   typeId: QuestionTypeId
@@ -15,6 +16,8 @@ type Props = {
   disabled: boolean
   onSubmit: (response: SpeakingResponse, recording?: Blob) => void
   onSkip?: () => void
+  /** Mock exam: submit now (see QuestionViewProps.submitSignal). */
+  submitSignal?: number
   /** The recording to play first (RS, RL, ASQ, SGD, RTS); prep starts when it calls `onEnded`. */
   audio?: (onEnded: () => void) => ReactNode
   /** What stays on screen throughout: text, chart or situation. */
@@ -41,7 +44,7 @@ export function toResponse(take: RecordingTake): SpeakingResponse {
  * the end of the response time or after 3 s of silence, as in the test. In
  * practice mode "Start now" skips the rest of the preparation time.
  */
-export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSkip, audio, children }: Props) {
+export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSkip, submitSignal, audio, children }: Props) {
   const responseSec = TIMINGS[typeId].responseSec ?? 40
   const recorder = useRecorder({ maxSec: responseSec, stopOnSilenceSec: SILENCE_STOP_SEC })
   const stopRef = useRef(recorder.stop)
@@ -76,6 +79,20 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
     flow.submit()
     onSubmitRef.current(toResponse(take), take.blob.size > 0 ? take.blob : undefined)
   }, [take])
+
+  // Mock exam Next / section time-out: a running recording is stopped and its take submitted
+  // by the effect above; otherwise (still listening, preparing, opening the mic, or no mic)
+  // nothing was captured, so an empty response goes in now.
+  useSubmitSignal(submitSignal, () => {
+    if (submitted.current) return
+    if (recorder.state === 'recording' || recorder.stopping) {
+      recorder.stop()
+      return
+    }
+    submitted.current = true
+    flow.submit()
+    onSubmitRef.current(EMPTY_SPEAKING_RESPONSE)
+  })
 
   const elapsed = phase === 'responding' ? responseSec - (flow.remainingSec ?? 0) : responseSec
   // Any stop (Submit, time up, 3 s of silence) hides Submit while the take is collected.
@@ -121,7 +138,7 @@ export default function SpeakingTask({ typeId, strict, disabled, onSubmit, onSki
               liveTranscript={recorder.liveTranscript}
             />
           )}
-          {phase === 'responding' && recorder.state === 'recording' && !stopping && !disabled && (
+          {phase === 'responding' && recorder.state === 'recording' && !stopping && !disabled && !strict && (
             <div className="flex justify-end">
               <Button variant="primary" className="min-w-32" onClick={() => recorder.stop()}>
                 Submit

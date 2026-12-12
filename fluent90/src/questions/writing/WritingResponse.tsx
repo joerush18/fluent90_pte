@@ -11,6 +11,7 @@ type Props = {
   strict: boolean
   disabled: boolean
   onSubmit: (response: string) => void
+  submitSignal?: number
   /** Word target shown next to the count, e.g. "200–300 words". */
   target: string
   rows: number
@@ -26,7 +27,7 @@ type Props = {
  * spell check or autocorrect, as in the test centre), a live word count and the
  * item timer, which auto-submits whatever has been typed when it reaches 0.
  */
-export default function WritingResponse({ typeId, strict, disabled, onSubmit, target, rows, audio }: Props) {
+export default function WritingResponse({ typeId, strict, disabled, onSubmit, submitSignal, target, rows, audio }: Props) {
   const [text, setText] = useState('')
   const textRef = useRef(text)
   textRef.current = text
@@ -69,6 +70,8 @@ export default function WritingResponse({ typeId, strict, disabled, onSubmit, ta
       />
       <p className="text-sm tabular-nums text-slate-500 dark:text-slate-400">{`Word count: ${words}`}</p>
       <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal}
         disabled={disabled}
         onSubmit={() => {
           flow.submit()

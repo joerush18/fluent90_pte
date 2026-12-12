@@ -4,7 +4,7 @@ import { Instruction } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import SpeakingTask from './SpeakingTask'
 
-export default function RetellLectureView({ question, strict, disabled, onSubmit, onSkip }: QuestionViewProps<RetellLecture>) {
+export default function RetellLectureView({ question, strict, disabled, onSubmit, onSkip, submitSignal }: QuestionViewProps<RetellLecture>) {
   return (
     <div className="space-y-6">
       <Instruction>
@@ -18,6 +18,7 @@ export default function RetellLectureView({ question, strict, disabled, onSubmit
         disabled={disabled}
         onSubmit={onSubmit}
         onSkip={onSkip}
+        submitSignal={submitSignal}
         audio={(onEnded) => <QuestionAudio key={question.id} question={question} strict onEnded={onEnded} />}
       />
     </div>

@@ -13,8 +13,8 @@ type McQuestion = { id: string; type: QuestionTypeId; prompt: string; options: s
  * stable shuffled order; the response holds original option indices.
  * Listening types pass an `audio` player instead of a passage.
  */
-export default function ReadingMcView({ question, disabled, onSubmit }: QuestionViewProps<ReadingMultiple | ReadingSingle>) {
-  return <McBody question={question} disabled={disabled} onSubmit={onSubmit} />
+export default function ReadingMcView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<ReadingMultiple | ReadingSingle>) {
+  return <McBody question={question} strict={strict} submitSignal={submitSignal} disabled={disabled} onSubmit={onSubmit} />
 }
 
 export function McBody({
@@ -22,9 +22,13 @@ export function McBody({
   disabled,
   onSubmit,
   audio,
+  strict = false,
+  submitSignal,
 }: {
   question: McQuestion
   disabled: boolean
+  strict?: boolean
+  submitSignal?: number
   onSubmit: (response: number[]) => void
   audio?: ReactNode
 }) {
@@ -89,6 +93,8 @@ export function McBody({
           })}
         </fieldset>
         <SubmitBar
+          strict={strict}
+          submitSignal={submitSignal}
           disabled={disabled}
           onSubmit={() => onSubmit([...picked].sort((a, b) => a - b))}
           hint={multiple ? `${picked.length} selected` : undefined}

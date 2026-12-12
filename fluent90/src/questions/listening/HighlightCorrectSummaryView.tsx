@@ -8,10 +8,13 @@ export default function HighlightCorrectSummaryView({
   strict,
   disabled,
   onSubmit,
+  submitSignal,
 }: QuestionViewProps<HighlightCorrectSummary>) {
   return (
     <McBody
       question={{ ...question, prompt: 'Which paragraph best relates to the recording?' }}
+      strict={strict}
+      submitSignal={submitSignal}
       disabled={disabled}
       onSubmit={onSubmit}
       audio={<QuestionAudio question={question} strict={strict} />}

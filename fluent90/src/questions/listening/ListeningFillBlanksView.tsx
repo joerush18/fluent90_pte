@@ -6,7 +6,7 @@ import type { QuestionViewProps } from '../types'
 import QuestionAudio from './QuestionAudio'
 
 /** Type the missing words into the transcript while (or after) listening. */
-export default function ListeningFillBlanksView({ question, strict, disabled, onSubmit }: QuestionViewProps<ListeningFillBlanks>) {
+export default function ListeningFillBlanksView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<ListeningFillBlanks>) {
   const parts = useMemo(() => splitBlanks(question.transcript), [question.transcript])
   const [values, setValues] = useState<string[]>(() => question.answers.map(() => ''))
   const filled = values.filter((v) => v.trim()).length
@@ -45,6 +45,8 @@ export default function ListeningFillBlanksView({ question, strict, disabled, on
         </p>
       </Panel>
       <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal}
         disabled={disabled}
         onSubmit={() => onSubmit(values.map((v) => v.trim()))}
         hint={`${filled} of ${values.length} blanks filled`}

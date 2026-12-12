@@ -9,10 +9,13 @@ export default function ListeningMcView({
   strict,
   disabled,
   onSubmit,
+  submitSignal,
 }: QuestionViewProps<ListeningMultiple | ListeningSingle>) {
   return (
     <McBody
       question={question}
+      strict={strict}
+      submitSignal={submitSignal}
       disabled={disabled}
       onSubmit={onSubmit}
       audio={<QuestionAudio question={question} strict={strict} />}

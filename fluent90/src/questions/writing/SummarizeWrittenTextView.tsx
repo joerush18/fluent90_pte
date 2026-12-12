@@ -3,7 +3,7 @@ import { Instruction, Panel, passageText } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import WritingResponse from './WritingResponse'
 
-export default function SummarizeWrittenTextView({ question, strict, disabled, onSubmit }: QuestionViewProps<SummarizeWrittenText>) {
+export default function SummarizeWrittenTextView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<SummarizeWrittenText>) {
   return (
     <div className="space-y-6">
       <Instruction>
@@ -23,6 +23,7 @@ export default function SummarizeWrittenTextView({ question, strict, disabled, o
         strict={strict}
         disabled={disabled}
         onSubmit={onSubmit}
+        submitSignal={submitSignal}
         target="one sentence, 5–75 words"
         rows={4}
       />

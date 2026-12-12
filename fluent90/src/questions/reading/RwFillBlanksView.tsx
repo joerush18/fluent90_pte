@@ -5,7 +5,7 @@ import { Instruction, Panel, SubmitBar, passageText } from '../QuestionLayout'
 import { seededShuffle } from '../shuffle'
 import type { QuestionViewProps } from '../types'
 
-export default function RwFillBlanksView({ question, disabled, onSubmit }: QuestionViewProps<RwFillBlanks>) {
+export default function RwFillBlanksView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<RwFillBlanks>) {
   const parts = useMemo(() => splitBlanks(question.passage), [question.passage])
   const options = useMemo(
     () => question.blanks.map((b, i) => seededShuffle(b.options, `${question.id}:${i}`)),
@@ -51,6 +51,8 @@ export default function RwFillBlanksView({ question, disabled, onSubmit }: Quest
         </p>
       </Panel>
       <SubmitBar
+        strict={strict}
+        submitSignal={submitSignal}
         disabled={disabled}
         onSubmit={() => onSubmit(values)}
         hint={`${filled} of ${values.length} blanks filled`}

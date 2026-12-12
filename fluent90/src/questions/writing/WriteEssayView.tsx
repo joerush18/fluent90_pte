@@ -3,7 +3,7 @@ import { Instruction, Panel } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import WritingResponse from './WritingResponse'
 
-export default function WriteEssayView({ question, strict, disabled, onSubmit }: QuestionViewProps<WriteEssay>) {
+export default function WriteEssayView({ question, strict, disabled, onSubmit, submitSignal }: QuestionViewProps<WriteEssay>) {
   return (
     <div className="space-y-6">
       <Instruction>
@@ -19,6 +19,7 @@ export default function WriteEssayView({ question, strict, disabled, onSubmit }:
         strict={strict}
         disabled={disabled}
         onSubmit={onSubmit}
+        submitSignal={submitSignal}
         target="200–300 words"
         rows={14}
       />

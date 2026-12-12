@@ -4,7 +4,7 @@ import { Instruction, Panel, passageText } from '../QuestionLayout'
 import type { QuestionViewProps } from '../types'
 import SpeakingTask from './SpeakingTask'
 
-export default function RespondToSituationView({ question, strict, disabled, onSubmit, onSkip }: QuestionViewProps<RespondToSituation>) {
+export default function RespondToSituationView({ question, strict, disabled, onSubmit, onSkip, submitSignal }: QuestionViewProps<RespondToSituation>) {
   // The situation is both shown and spoken.
   const spoken = { id: question.id, type: question.type, audio: { script: question.situation } }
   return (
@@ -19,6 +19,7 @@ export default function RespondToSituationView({ question, strict, disabled, onS
         disabled={disabled}
         onSubmit={onSubmit}
         onSkip={onSkip}
+        submitSignal={submitSignal}
         audio={(onEnded) => <QuestionAudio key={question.id} question={spoken} strict onEnded={onEnded} />}
       >
         <Panel>
