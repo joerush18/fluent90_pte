@@ -15,7 +15,7 @@ const ICONS = {
 // `match`: path prefixes that also light the tab (the Practice hub owns Dashboard and Mock test).
 const links: { to: string; label: string; icon: keyof typeof ICONS; match: string[] }[] = [
   { to: '/', label: 'Home', icon: 'home', match: [] },
-  { to: '/practice', label: 'Practice', icon: 'practice', match: ['/practice', '/dashboard', '/mock'] },
+  { to: '/dashboard', label: 'Practice', icon: 'practice', match: ['/practice', '/dashboard', '/mock'] },
   { to: '/study', label: 'Study', icon: 'study', match: ['/study'] },
   { to: '/settings', label: 'Settings', icon: 'settings', match: ['/settings'] },
 ]

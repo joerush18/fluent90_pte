@@ -50,6 +50,11 @@ device asks for reduced motion. The mock exam stays deliberately flat, like the 
   scores on the 10–90 scale.
 - **Dashboard:** estimated overall and skill scores for the last 30 days, a 30-day trend chart, your 5 weakest
   question types (each links to its practice page), recent attempts and a daily streak.
+- **Listening audio:** recordings are read by the browser's speech voice. If a page opens without a click
+  first, a Play button appears, because browsers block speech until then. If the browser voice is silent,
+  Settings → Listening voice switches to Gemini's voice (`gemini-3.8-flash-lite-tts`) using your own free Gemini
+  key. Each clip is made once and kept in the browser's Cache Storage. Only the script is sent to Google, and the
+  browser voice takes over if Gemini fails.
 - **Answer review:** the answer key for objective types, and a model answer, transcript and recording playback for
   speaking and writing.
 - **Accessible:** keyboard support on every question (including Re-order Paragraphs: Alt + ↑/↓), visible focus rings,
@@ -65,7 +70,7 @@ src/
   questions/   one view per question type, shared by practice and mock
   flow/ audio/ prep/response timers, recorder, browser speech recognition and text-to-speech
   scoring/     exact scoring, basic heuristics, scoreAttempt() entry point
-  ai/          ScoringProvider interface + Gemini, Groq, Ollama providers, prompts, response schema
+  ai/          ScoringProvider interface + Gemini, Groq, OpenAI, Anthropic, Ollama providers, prompts, response schema
   mock/        blueprints, test assembly, 10–90 score estimation
   dashboard/   streak, weakest types, skill trend
   storage/     IndexedDB (attempts, mock sessions, recordings), localStorage (settings), backup
@@ -88,6 +93,10 @@ Every answer goes through one function, `scoreAttempt(question, response, settin
 3. **Optional AI.** You choose a provider in Settings:
    - **Gemini** (free key from Google AI Studio) listens to the recording itself, so it can judge pronunciation.
    - **Groq** (free key) transcribes the recording with **Whisper**, then scores the transcript with a Llama model.
+   - **OpenAI** (paid key) transcribes the recording with `gpt-transcribe`, then scores the transcript with
+     `gpt-6-luna` by default.
+   - **Anthropic** (paid key) scores with Claude (`claude-opus-5-5` by default; `claude-haiku-5-5` costs less).
+     It has no transcription, so speaking is scored from the browser's transcript.
    - **Ollama** runs a model on your own computer. It needs no key, and it stays local only when its URL is localhost.
 
    The model gets the task, the rubric for each criterion and the candidate response as a JSON-encoded string marked
@@ -100,7 +109,7 @@ Every answer goes through one function, `scoreAttempt(question, response, settin
 
 ```ts
 type ScoringProvider = {
-  id: 'none' | 'ollama' | 'gemini' | 'groq'
+  id: 'none' | 'ollama' | 'gemini' | 'groq' | 'openai' | 'anthropic'
   label: string
   transcribe?(audio: Blob): Promise<{ text: string }>
   scoreText(req: AiScoreRequest): Promise<AiScoreResult>
@@ -127,7 +136,27 @@ There is no server. API keys stay in your browser and go only to the provider yo
 header, never in the URL). Writing, reading and listening answers stay in the browser. Speaking answers are transcribed by the browser's
 speech service; in Chrome that means Google's servers (Chrome or Edge recommended). With an AI provider, your answers
 go to that provider. Ollama stays local only when its URL is localhost. Listening audio uses the browser's
-text-to-speech.
+text-to-speech, or, if you turn on the Gemini voice, Google's (only the recording's script is sent).
+
+### Gemini voice: what it costs
+
+Each clip is made once and then kept in the browser, so the cost below is roughly a one-off for the whole question
+bank: 80 recordings, about 8,200 words, about 55 minutes of speech. Google counts audio output at 25 tokens per
+second, so the full bank is about 82,000 audio tokens. The text sent in is about 11,000 tokens, which costs under
+1 cent on every model.
+
+| Model | Free tier | Paid: audio output per 1M tokens | Whole bank, paid | One clip (about 40 s), paid |
+|---|---|---|---|---|
+| `gemini-3.8-flash-lite-tts` (used now) | Yes | $6 to 31 Dec 2026, then $12 | $0.49, then $0.99 | under 1 cent |
+| `gemini-3.8-flash-tts` | Yes | $9 to 31 Dec 2026, then $18 | $0.74, then $1.48 | about 1 cent |
+| `gemini-2.5-flash-preview-tts` | Yes | $10 | $0.82 | about 1 cent |
+| `gemini-3.1-flash-tts-preview` | Yes | $20 | $1.64 | about 2 cents |
+| `gemini-2.5-pro-preview-tts` | No | $20 | $1.64 | about 2 cents |
+
+On a free key you pay nothing, but Google sets a daily request limit for each model and does not publish the
+limits for voice models. Lite models are usually the fastest; Google does not publish speed figures for these voices.
+Prices come from Google's pricing page (aistudio.google.com/docs/pricing), checked 12 December 2026, in US dollars.
+They can change.
 
 ## Run it locally
 

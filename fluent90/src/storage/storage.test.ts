@@ -76,11 +76,19 @@ describe('storage', () => {
   it('loadSettings drops fields of the wrong type back to defaults', () => {
     localStorage.setItem(
       'fluent90.settings',
-      JSON.stringify({ provider: 'openai', geminiKey: 42, groqKey: 'gk', ollamaUrl: null, geminiModel: ['x'], ollamaModel: 'm' }),
+      JSON.stringify({ provider: 'mistral', geminiKey: 42, groqKey: 'gk', ollamaUrl: null, geminiModel: ['x'], ollamaModel: 'm' }),
     )
     expect(loadSettings()).toEqual({ provider: 'none', groqKey: 'gk', ollamaUrl: 'http://localhost:11434', ollamaModel: 'm' })
     localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'groq' }))
     expect(loadSettings().provider).toBe('groq')
+    localStorage.removeItem('fluent90.settings')
+  })
+
+  it('loadSettings keeps the Gemini voice switch only when it is a boolean', () => {
+    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: true }))
+    expect(loadSettings().geminiVoice).toBe(true)
+    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: 'yes' }))
+    expect(loadSettings().geminiVoice).toBeUndefined()
     localStorage.removeItem('fluent90.settings')
   })
 

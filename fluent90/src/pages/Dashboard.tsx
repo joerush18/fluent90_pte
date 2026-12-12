@@ -107,7 +107,7 @@ function Message({ title, body, children }: { title: string; body: string; child
   )
 }
 
-export function ScoreTiles({ data }: { data: DashboardData }) {
+function ScoreTiles({ data }: { data: DashboardData }) {
   const e = data.estimate
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

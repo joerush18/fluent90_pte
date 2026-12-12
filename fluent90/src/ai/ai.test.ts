@@ -14,6 +14,8 @@ import { aiMaxWaitMs } from '../scoring/scoreAttempt'
 const KEY = 'SECRET-KEY-1234567890'
 const gemini: Settings = { provider: 'gemini', geminiKey: KEY, ollamaUrl: 'http://localhost:11434' }
 const groq: Settings = { provider: 'groq', groqKey: KEY, ollamaUrl: 'http://localhost:11434' }
+const openai: Settings = { provider: 'openai', openaiKey: KEY, ollamaUrl: 'http://localhost:11434' }
+const anthropic: Settings = { provider: 'anthropic', anthropicKey: KEY, ollamaUrl: 'http://localhost:11434' }
 const ollama: Settings = { provider: 'ollama', ollamaUrl: 'http://localhost:11434' }
 
 const req: AiScoreRequest = {
@@ -367,3 +369,56 @@ describe('AI providers', () => {
     expect(content?.score).toBe(content?.max)
   })
 })
+
+describe('OpenAI and Anthropic providers', () => {
+  it('openai transcribes with gpt-transcribe, then scores with chat completions', async () => {
+    const q = readAloud[0]
+    const f = mockFetch(json({ text: q.text }), groqBody(aiJson({ content: 5, fluency: 4, pronunciation: 4 })))
+    const r = await scoreAttempt(
+      q,
+      { transcript: 'browser heard little', durationSec: 20, speechRecognitionAvailable: true },
+      openai,
+      { audio: new Blob(['abc'], { type: 'audio/webm' }) },
+    )
+    expect(String(f.mock.calls[0][0])).toBe('https://api.openai.com/v1/audio/transcriptions')
+    expect((f.mock.calls[0][1]?.body as FormData).get('model')).toBe('gpt-transcribe')
+    expect(new Headers(f.mock.calls[0][1]?.headers).get('authorization')).toBe(`Bearer ${KEY}`)
+    expect(String(f.mock.calls[1][0])).toBe('https://api.openai.com/v1/chat/completions')
+    const chat = JSON.parse(String(f.mock.calls[1][1]?.body))
+    expect(chat.model).toBe('gpt-6-luna')
+    expect(JSON.stringify(chat.messages)).toContain(q.text)
+    expect(r).toMatchObject({ method: 'ai', total: 13, max: 15, transcript: q.text })
+  })
+
+  it('anthropic scores text with the Messages API, key in x-api-key, never in the URL', async () => {
+    const f = mockFetch(json({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: aiJson({ content: 3, form: 1 }) }] }))
+    const r = await getProvider(anthropic).scoreText(req)
+    const [url, init] = f.mock.calls[0]
+    expect(String(url)).toBe('https://api.anthropic.com/v1/messages')
+    expect(String(url)).not.toContain(KEY)
+    const h = new Headers(init?.headers)
+    expect(h.get('x-api-key')).toBe(KEY)
+    expect(h.get('anthropic-version')).toBe('2026-10-21')
+    expect(h.get('anthropic-dangerous-direct-browser-access')).toBe('true')
+    const body = JSON.parse(String(init?.body))
+    expect(body.model).toBe('claude-opus-5-5')
+    expect(body.system).toContain('PTE Academic examiner')
+    expect(body.messages[0].content).toContain('Return only JSON')
+    expect(body.fallbacks).toBe('default')
+    expect(h.get('anthropic-beta')).toBe('server-side-fallback-2026-07-01')
+    expect(r.criteria.map((c) => c.score)).toEqual([3, 1])
+  })
+
+  it('anthropic reports a refusal instead of parsing nothing', async () => {
+    mockFetch(json({ stop_reason: 'refusal', content: [] }))
+    await expect(getProvider(anthropic).scoreText(req)).rejects.toThrow(/declined/)
+  })
+
+  it('both point at the key when it is missing or rejected', async () => {
+    await expect(getProvider({ ...openai, openaiKey: '' }).scoreText(req)).rejects.toThrow(/API key/)
+    await expect(getProvider({ ...anthropic, anthropicKey: '' }).scoreText(req)).rejects.toThrow(/API key/)
+    mockFetch(json({}, 401))
+    await expect(getProvider(anthropic).test()).rejects.toThrow(/check your API key/)
+  })
+})
+

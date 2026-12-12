@@ -3,6 +3,7 @@ import { AiError, DEFAULT_MODELS, PROVIDER_LABELS, getProvider } from '../ai/pro
 import Button from '../components/ui/Button'
 import type { ProviderId } from '../domain/types'
 import { exportBackup, importBackup } from '../storage/backup'
+import { geminiSpeech } from '../audio/geminiTts'
 import { DEFAULT_OLLAMA_URL, PROVIDER_IDS, loadSettings, saveSettings, type Settings as SettingsT } from '../storage/settings'
 
 const inputCls =
@@ -14,6 +15,8 @@ const DESCRIPTIONS: Record<ProviderId, string> = {
   none: 'Scores with simple built-in rules. Writing, reading and listening answers stay in your browser; speaking is transcribed by the browser\'s speech service (in Chrome, Google\'s servers).',
   gemini: 'Free key from Google AI Studio. Listens to your recordings, so it can judge pronunciation.',
   groq: 'Free key from console.groq.com. Transcribes recordings with Whisper, then scores the text.',
+  openai: 'Paid key from platform.openai.com. Transcribes recordings with gpt-transcribe, then scores the text.',
+  anthropic: 'Paid key from console.anthropic.com. Scores the text; speaking uses the browser\'s transcript.',
   ollama: 'Runs a model on your own computer. No key needed. Answers stay local only while the URL is localhost; speaking is still transcribed by the browser\'s speech service.',
 }
 
@@ -100,6 +103,7 @@ export default function Settings() {
   const [s, setS] = useState<SettingsT>(loadSettings)
   const [testStatus, setTestStatus] = useState<Status>(null)
   const [backupStatus, setBackupStatus] = useState<Status>(null)
+  const [voiceStatus, setVoiceStatus] = useState<Status>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   /** Every change is saved straight away (to this browser's localStorage only). */
@@ -112,7 +116,7 @@ export default function Settings() {
   }
 
   function removeKeys() {
-    update({ geminiKey: undefined, groqKey: undefined })
+    update({ geminiKey: undefined, groqKey: undefined, openaiKey: undefined, anthropicKey: undefined })
     setTestStatus({ kind: 'ok', text: 'API keys removed from this browser.' })
   }
 
@@ -124,6 +128,21 @@ export default function Settings() {
     } catch (e) {
       // AiError messages never contain the key; other errors get a generic text.
       setTestStatus({ kind: 'error', text: `Connection failed: ${e instanceof AiError ? e.message : 'unexpected error'}.` })
+    }
+  }
+
+  async function testVoice() {
+    setVoiceStatus({ kind: 'busy', text: 'Making a sample…' })
+    try {
+      const blob = await geminiSpeech('This is the Gemini voice for your listening practice.', 'Kore', s.geminiKey ?? '')
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      audio.onended = () => URL.revokeObjectURL(url)
+      await audio.play()
+      setVoiceStatus({ kind: 'ok', text: 'Gemini voice works. Listening questions will use it.' })
+    } catch (e) {
+      // AiError messages never contain the key; other errors get a generic text.
+      setVoiceStatus({ kind: 'error', text: `Voice test failed: ${e instanceof AiError ? e.message : 'the sample could not be played'}.` })
     }
   }
 
@@ -156,7 +175,7 @@ export default function Settings() {
     }
   }
 
-  const hasKeys = !!(s.geminiKey || s.groqKey)
+  const hasKeys = !!(s.geminiKey || s.groqKey || s.openaiKey || s.anthropicKey)
   const ollamaModel = s.ollamaModel?.trim() || DEFAULT_MODELS.ollama
   const origin = window.location.origin
 
@@ -236,6 +255,44 @@ export default function Settings() {
           </div>
         )}
 
+        {s.provider === 'openai' && (
+          <div className="space-y-4">
+            <Field label="OpenAI API key" hint="Create a key at platform.openai.com → API keys. Usage is billed to your OpenAI account.">
+              {(id) => <KeyInput id={id} value={s.openaiKey ?? ''} onChange={(v) => update({ openaiKey: v })} />}
+            </Field>
+            <Field label="OpenAI model" hint={`Leave empty for ${DEFAULT_MODELS.openai}. Speech is transcribed with ${DEFAULT_MODELS.openaiTranscribe}.`}>
+              {(id) => (
+                <input
+                  id={id}
+                  className={inputCls}
+                  placeholder={DEFAULT_MODELS.openai}
+                  value={s.openaiModel ?? ''}
+                  onChange={(e) => update({ openaiModel: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+        )}
+
+        {s.provider === 'anthropic' && (
+          <div className="space-y-4">
+            <Field label="Anthropic API key" hint="Create a key at console.anthropic.com → API keys. Usage is billed to your Anthropic account.">
+              {(id) => <KeyInput id={id} value={s.anthropicKey ?? ''} onChange={(v) => update({ anthropicKey: v })} />}
+            </Field>
+            <Field label="Claude model" hint={`Leave empty for ${DEFAULT_MODELS.anthropic}. For lower cost, enter claude-haiku-5-5.`}>
+              {(id) => (
+                <input
+                  id={id}
+                  className={inputCls}
+                  placeholder={DEFAULT_MODELS.anthropic}
+                  value={s.anthropicModel ?? ''}
+                  onChange={(e) => update({ anthropicModel: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+        )}
+
         {s.provider === 'ollama' && (
           <div className="space-y-4">
             <Field label="Ollama URL">
@@ -296,6 +353,39 @@ export default function Settings() {
           </Button>
         </div>
         <StatusLine status={testStatus} />
+      </Card>
+
+      <Card title="Listening voice">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Listening recordings use your browser's voice. If you cannot hear it, switch on the Gemini voice: Gemini reads
+          each recording once with your free Gemini key, and the clip is kept in this browser for next time. Only the
+          recording's script is sent to Google.
+        </p>
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-slate-800 dark:text-slate-100">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-indigo-600"
+            checked={!!s.geminiVoice}
+            onChange={(e) => {
+              update({ geminiVoice: e.target.checked })
+              setVoiceStatus(null)
+            }}
+          />
+          Use Gemini voice for listening audio
+        </label>
+        {s.geminiVoice && s.provider !== 'gemini' && (
+          <Field label="Gemini API key" hint="Create a free key at aistudio.google.com → Get API key.">
+            {(id) => <KeyInput id={id} value={s.geminiKey ?? ''} onChange={(v) => update({ geminiKey: v })} />}
+          </Field>
+        )}
+        {s.geminiVoice && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => void testVoice()} disabled={!s.geminiKey?.trim() || voiceStatus?.kind === 'busy'}>
+              Test voice
+            </Button>
+          </div>
+        )}
+        <StatusLine status={voiceStatus} />
       </Card>
 
       <Card title="Backup">

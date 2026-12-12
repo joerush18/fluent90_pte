@@ -1,7 +1,9 @@
+import { Link, useInRouterContext } from 'react-router-dom'
 import AudioPlayerBox from '../../components/flow/AudioPlayerBox'
 import type { ListeningAudio } from '../../content/schema'
 import type { QuestionTypeId } from '../../domain/types'
 import { useQuestionFlow } from '../../flow/useQuestionFlow'
+import { loadSettings } from '../../storage/settings'
 
 type Props = {
   question: { id: string; type: QuestionTypeId; audio: ListeningAudio }
@@ -18,6 +20,10 @@ type Props = {
 export default function QuestionAudio({ question, strict, onEnded }: Props) {
   const flow = useQuestionFlow({ typeId: question.type, strict, hasAudio: true, onAutoSubmit: () => {} })
   const a = question.audio
+  const inRouter = useInRouterContext()
+  const s = loadSettings()
+  // Practice only: a link away from a timed mock test would cost the candidate their attempt.
+  const showHint = !strict && !(s.geminiVoice && s.geminiKey?.trim())
   return (
     <div role="region" aria-label="Recording">
       <AudioPlayerBox
@@ -30,6 +36,19 @@ export default function QuestionAudio({ question, strict, onEnded }: Props) {
           onEnded?.()
         }}
       />
+      {showHint && (
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+          Can't hear the recording?{' '}
+          {inRouter ? (
+            <Link to="/settings" className="font-semibold text-indigo-700 underline dark:text-indigo-300">
+              Turn on the Gemini voice
+            </Link>
+          ) : (
+            'Turn on the Gemini voice'
+          )}{' '}
+          in Settings → Listening voice.
+        </p>
+      )}
     </div>
   )
 }

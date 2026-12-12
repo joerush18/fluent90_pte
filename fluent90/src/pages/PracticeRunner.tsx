@@ -16,7 +16,7 @@ export const DIFFICULTY = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
 /** "Scoring…" copy with the real worst case: Groq speaking is Whisper then scoring (two stages). */
 export function scoringMessage(provider: ProviderId, type: QuestionTypeId): string {
   if (provider === 'none') return 'Scoring…'
-  const stages = provider === 'groq' && QUESTION_TYPES[type].scoring === 'speaking' ? 2 : 1
+  const stages = (provider === 'groq' || provider === 'openai') && QUESTION_TYPES[type].scoring === 'speaking' ? 2 : 1
   const minutes = Math.ceil(aiMaxWaitMs(stages) / 60_000)
   return `Scoring with AI… usually a few seconds; if the provider is slow or busy, up to ${minutes} minutes.`
 }
