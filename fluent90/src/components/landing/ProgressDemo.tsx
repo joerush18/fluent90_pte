@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Skill } from '../../domain/types'
 import { SKILLS } from '../../mock/estimate'
 import { buildDashboard } from '../../pages/Dashboard'
@@ -21,11 +22,11 @@ const BAR: Record<Skill, string> = {
 /** 10–90 → 0–100% of the bar. */
 const fill = (v: number | null) => (v == null ? 0 : Math.max(0, Math.min(100, ((v - 10) / 80) * 100)))
 
-function Ring({ value }: { value: number }) {
+function Ring({ value, small = false }: { value: number; small?: boolean }) {
   const r = 52
   const c = 2 * Math.PI * r
   return (
-    <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`Overall estimate ${value} of 90`}>
+    <div className={`relative shrink-0 ${small ? 'h-24 w-24' : 'h-36 w-36'}`} role="img" aria-label={`Overall estimate ${value} of 90`}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="60" cy="60" r={r} strokeWidth="12" className="fill-none stroke-slate-200 dark:stroke-slate-800" />
         <circle
@@ -40,14 +41,15 @@ function Ring({ value }: { value: number }) {
         />
       </svg>
       <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-4xl font-bold tabular-nums text-slate-900 dark:text-white">{value}</span>
+        <span className={`font-display font-bold tabular-nums ${small ? 'text-2xl' : 'text-4xl'} text-slate-900 dark:text-white`}>{value}</span>
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">of 90</span>
       </span>
     </div>
   )
 }
 
-export default function ProgressDemo() {
+/** compact: hero card — ring, speaking and reading bars, and a link back into practice. */
+export default function ProgressDemo({ compact = false }: { compact?: boolean }) {
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [shown, setShown] = useState(false)
 
@@ -72,10 +74,46 @@ export default function ProgressDemo() {
     return () => cancelAnimationFrame(id)
   }, [view.kind])
 
-  if (view.kind === 'loading') return <div className="clay h-72 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading progress" />
+  if (view.kind === 'loading')
+    return <div className={`clay ${compact ? 'h-60' : 'h-72'} motion-safe:animate-pulse`} aria-busy="true" aria-label="Loading progress" />
 
   const data = view.kind === 'real' ? view : EXAMPLE_PROGRESS
   const skills: Record<Skill, number | null> = data.skills
+
+  const bars = compact ? (['speaking', 'reading'] as Skill[]) : SKILLS
+  const bar = (s: Skill) => (
+    <li key={s}>
+      <div className="flex items-baseline justify-between text-sm font-bold text-slate-700 dark:text-slate-200">
+        <span>{LABELS[s]}</span>
+        <span className="tabular-nums">{skills[s] ?? '—'}</span>
+      </div>
+      <div className="clay-inset mt-1.5 h-4 overflow-hidden">
+        <div
+          className={`h-full ${skills[s] != null ? 'border-r-[3px] border-ink' : ''} ${BAR[s]} motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out`}
+          style={{ width: `${shown ? fill(skills[s]) : 0}%` }}
+        />
+      </div>
+    </li>
+  )
+
+  if (compact)
+    return (
+      <div className="clay p-5 sm:p-6">
+        <div className="flex items-center gap-5">
+          <Ring value={data.overall} small />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-bold text-slate-900 dark:text-white">Your progress</p>
+            {view.kind === 'example' && (
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Example — yours appears after your first answer</p>
+            )}
+            <ul className="mt-2 space-y-2">{bars.map(bar)}</ul>
+          </div>
+        </div>
+        <Link to="/practice" className="clay-btn clay-btn-primary mt-5 w-full">
+          Continue practising
+        </Link>
+      </div>
+    )
 
   return (
     <div className="clay p-6 sm:p-8">
@@ -86,22 +124,7 @@ export default function ProgressDemo() {
       )}
       <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-center">
         <Ring value={data.overall} />
-        <ul className="w-full flex-1 space-y-4">
-          {SKILLS.map((s) => (
-            <li key={s}>
-              <div className="flex items-baseline justify-between text-sm font-bold text-slate-700 dark:text-slate-200">
-                <span>{LABELS[s]}</span>
-                <span className="tabular-nums">{skills[s] ?? '—'}</span>
-              </div>
-              <div className="clay-inset mt-1.5 h-3.5 overflow-hidden">
-                <div
-                  className={`h-full border-r-[3px] border-ink ${BAR[s]} motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out`}
-                  style={{ width: `${shown ? fill(skills[s]) : 0}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ul className="w-full flex-1 space-y-4">{bars.map(bar)}</ul>
       </div>
       <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
         <svg viewBox="0 0 20 20" className="h-5 w-5 fill-indigo-600 dark:fill-indigo-400" aria-hidden>

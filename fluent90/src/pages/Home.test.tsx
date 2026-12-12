@@ -36,13 +36,14 @@ describe('Home landing page', () => {
   it('has the hero and enrolment calls to action', () => {
     page()
     expect(screen.getByRole('heading', { level: 1, name: 'Fluent90' })).toBeInTheDocument()
-    expect(screen.getByText(/all 22 PTE Academic question types/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/all 22 PTE Academic question types/i).length).toBeGreaterThanOrEqual(1)
     const starts = screen.getAllByRole('link', { name: 'Start practising free' })
     expect(starts).toHaveLength(2)
     for (const a of starts) expect(a).toHaveAttribute('href', '/practice')
     expect(screen.getByRole('link', { name: 'Take a mock test' })).toHaveAttribute('href', '/mock')
     expect(screen.getByRole('heading', { level: 2, name: 'Start your PTE practice today' })).toBeInTheDocument()
-    expect(screen.getByText('No account. Your progress stays in this browser.')).toBeInTheDocument()
+    expect(screen.getByText('No account needed')).toBeInTheDocument()
+    expect(screen.getByText('Progress stays in this browser')).toBeInTheDocument()
   })
 
   it('previews the course by test part, linking into the picker', () => {
@@ -59,7 +60,7 @@ describe('Home landing page', () => {
   it('shows labelled example progress when there are no attempts', async () => {
     page()
     expect(await screen.findByText(/Example progress/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Overall estimate 64 of 90')).toBeInTheDocument()
+    expect(screen.getAllByLabelText('Overall estimate 64 of 90').length).toBeGreaterThanOrEqual(1)
   })
 
   it('falls back to the example when storage fails', async () => {
@@ -72,23 +73,38 @@ describe('Home landing page', () => {
   it('shows real progress once the user has answered', async () => {
     mockList.mockResolvedValue([attempt('a1'), attempt('a2')])
     page()
-    expect(await screen.findByLabelText('Overall estimate 90 of 90')).toBeInTheDocument()
+    expect((await screen.findAllByLabelText('Overall estimate 90 of 90')).length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByText(/Example progress/)).toBeNull()
+    // Reading-only attempts: other skills have no estimate and show a dash, never NaN.
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1)
+    expect(document.body.textContent).not.toContain('NaN')
   })
 
-  it('puts the enrolment band on the sunshine clay band class', () => {
+  it('puts the enrolment card on the blue band', () => {
     page()
     const h = screen.getByRole('heading', { level: 2, name: 'Start your PTE practice today' })
-    expect(h.closest('section')).toHaveClass('clay-band-sun')
+    expect(h.closest('section')).toHaveClass('clay-band')
+  })
+
+  it('shows the hero stats and a compact progress card', async () => {
+    page()
+    for (const t of ['22', 'question types', '10–90', 'score estimate', 'practice questions']) expect(screen.getAllByText(t).length).toBeGreaterThanOrEqual(1)
+    expect(await screen.findByRole('link', { name: 'Continue practising' })).toHaveAttribute('href', '/practice')
+  })
+
+  it('shows the Pearson disclaimer at most once in the page body', () => {
+    page()
+    expect(screen.queryAllByText(/not affiliated with Pearson/i).length).toBeLessThanOrEqual(1)
   })
 
   it('only pulses the loading skeleton when motion is allowed', () => {
     mockList.mockReset()
     mockList.mockImplementation(() => new Promise(() => {}))
     page()
-    const sk = screen.getByLabelText('Loading progress')
-    expect(sk.className).toContain('motion-safe:animate-pulse')
-    expect(sk.className.split(/\s+/)).not.toContain('animate-pulse')
+    for (const sk of screen.getAllByLabelText('Loading progress')) {
+      expect(sk.className).toContain('motion-safe:animate-pulse')
+      expect(sk.className.split(/\s+/)).not.toContain('animate-pulse')
+    }
   })
 
   it('labels the testimonials as samples', () => {
