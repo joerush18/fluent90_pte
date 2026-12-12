@@ -1,3 +1,4 @@
+import { FlatButtons } from '../ui/Button'
 import { useEffect, useState, type ReactNode } from 'react'
 import ConfirmNext from './ConfirmNext'
 
@@ -76,7 +77,9 @@ export default function ExamShell({ title, remainingSec, position, next, status,
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        <FlatButtons>{children}</FlatButtons>
+      </main>
 
       {(next || status) && (
         <footer className="sticky bottom-0 flex items-center justify-end gap-4 border-t border-slate-300 bg-slate-200 px-4 py-2.5 sm:px-6">

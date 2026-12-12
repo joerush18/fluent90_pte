@@ -37,7 +37,7 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
     <>
       <div className="flex items-start justify-between gap-3">
         <span
-          className={`inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-2 text-xs font-bold tracking-wide ring-1 ring-inset ${SECTION_ACCENTS[def.section]}`}
+          className={`inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-2 text-xs font-extrabold tracking-wide shadow-[2px_2px_0_#2D3748] dark:shadow-[2px_2px_0_#0B0F19] ${SECTION_ACCENTS[def.section]}`}
         >
           {def.short}
         </span>

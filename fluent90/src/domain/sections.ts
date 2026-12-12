@@ -11,8 +11,9 @@ export const SECTION_TITLES: Record<Section, string> = Object.fromEntries(
 ) as Record<Section, string>
 
 /** Literal class names so Tailwind keeps them. */
+/** Outlined pastel tiles with ink text (readable in both themes: the fill stays light). */
 export const SECTION_ACCENTS: Record<Section, string> = {
-  'speaking-writing': 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
-  reading: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30',
-  listening: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+  'speaking-writing': 'border-2 border-ink bg-pink-pastel text-ink dark:border-slate-400',
+  reading: 'border-2 border-ink bg-pastel-blue text-ink dark:border-slate-400',
+  listening: 'border-2 border-ink bg-pastel-mint text-ink dark:border-slate-400',
 }

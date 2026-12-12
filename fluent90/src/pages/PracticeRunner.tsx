@@ -87,10 +87,10 @@ function Runner({ type, questions }: { type: QuestionTypeId; questions: Question
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-              <span className={`rounded-full px-2.5 py-0.5 ring-1 ring-inset ${SECTION_ACCENTS[def.section]}`}>
+              <span className={`rounded-full px-2.5 py-0.5 font-bold ${SECTION_ACCENTS[def.section]}`}>
                 {SECTION_TITLES[def.section]}
               </span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="clay-chip !py-0 text-xs">
                 {DIFFICULTY[question.difficulty]}
               </span>
             </div>

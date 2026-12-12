@@ -207,7 +207,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
                 const def = QUESTION_TYPES[w.type]
                 return (
                   <li key={w.type} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                    <span className={`inline-flex h-9 min-w-12 items-center justify-center rounded-lg px-2 text-[11px] font-bold ring-1 ring-inset ${SECTION_ACCENTS[def.section]}`}>
+                    <span className={`inline-flex h-9 min-w-12 items-center justify-center rounded-lg px-2 text-[11px] font-extrabold ${SECTION_ACCENTS[def.section]}`}>
                       {def.short}
                     </span>
                     <div className="min-w-0 flex-1">
