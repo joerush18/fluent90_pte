@@ -12,10 +12,10 @@ type View =
 
 const LABELS: Record<Skill, string> = { speaking: 'Speaking', writing: 'Writing', reading: 'Reading', listening: 'Listening' }
 const BAR: Record<Skill, string> = {
-  speaking: 'bg-coral-400',
-  writing: 'bg-sun',
-  reading: 'bg-sky-clay',
-  listening: 'bg-leaf',
+  speaking: 'bg-indigo-500',
+  writing: 'bg-mint',
+  reading: 'bg-lemon',
+  listening: 'bg-pink-pastel',
 }
 
 /** 10–90 → 0–100% of the bar. */
@@ -36,7 +36,7 @@ function Ring({ value }: { value: number }) {
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - fill(value) / 100)}
-          className="fill-none stroke-coral-400 motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000"
+          className="fill-none stroke-indigo-600 motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000"
         />
       </svg>
       <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
@@ -95,7 +95,7 @@ export default function ProgressDemo() {
               </div>
               <div className="clay-inset mt-1.5 h-3.5 overflow-hidden">
                 <div
-                  className={`h-full rounded-full ${BAR[s]} motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out`}
+                  className={`h-full border-r-[3px] border-ink ${BAR[s]} motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out`}
                   style={{ width: `${shown ? fill(skills[s]) : 0}%` }}
                 />
               </div>
@@ -104,7 +104,7 @@ export default function ProgressDemo() {
         </ul>
       </div>
       <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-        <svg viewBox="0 0 20 20" className="h-5 w-5 fill-coral-500" aria-hidden>
+        <svg viewBox="0 0 20 20" className="h-5 w-5 fill-indigo-600 dark:fill-indigo-400" aria-hidden>
           <path d="M11.3 1.5c.4 3-1.6 4.4-2.9 6.1-1 1.3-1.6 2.5-1.3 4.1-1.1-.6-1.8-1.7-1.9-3C3.7 10.2 3 12 3 13.6 3 17 6.1 19 10 19s7-2.3 7-6.1c0-4.8-3.5-8.4-5.7-11.4Z" />
         </svg>
         {data.streak === 0 ? 'Practise today to start a streak' : data.streak === 1 ? '1-day streak' : `${data.streak}-day streak`}

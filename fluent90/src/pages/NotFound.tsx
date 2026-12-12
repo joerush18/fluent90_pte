@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="text-slate-500 dark:text-slate-400">That page does not exist. It may have moved, or the link has a typo.</p>
       <Link
         to="/"
-        className="clay-btn clay-btn-coral text-sm"
+        className="clay-btn clay-btn-primary text-sm"
       >
         Back to home
       </Link>

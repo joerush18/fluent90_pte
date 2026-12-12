@@ -48,7 +48,7 @@ const card = 'clay'
 const linkCls =
   'rounded-lg font-medium text-indigo-600 hover:text-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300'
 const primaryLink =
-  'clay-btn clay-btn-coral text-sm'
+  'clay-btn clay-btn-primary text-sm'
 
 const pct = (a: Attempt) => (a.result.max > 0 ? Math.round((a.result.total / a.result.max) * 100) : 0)
 const show = (v: number | null | undefined) => (v == null ? '—' : String(v))
@@ -111,12 +111,12 @@ function ScoreTiles({ data }: { data: Data }) {
   const e = data.estimate
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      <div className="clay-sm !border-0 !bg-sun p-6 text-ink sm:col-span-2 lg:col-span-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-ink/80">Estimated overall</p>
+      <div className="clay-sm !bg-pastel-blue p-6 text-ink sm:col-span-2 lg:col-span-1">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-700">Estimated overall</p>
         <p className="mt-2 font-display text-5xl font-bold tabular-nums tracking-tight" aria-label={`Estimated overall ${show(e?.overall)}`}>
           {show(e?.overall)}
         </p>
-        <p className="mt-2 text-xs font-semibold text-ink/80">
+        <p className="mt-2 text-xs font-semibold text-slate-700">
           {data.windowCount
             ? `From ${data.windowCount} ${data.windowCount === 1 ? 'attempt' : 'attempts'} in the last ${ESTIMATE_WINDOW_DAYS} days`
             : `No attempts in the last ${ESTIMATE_WINDOW_DAYS} days`}

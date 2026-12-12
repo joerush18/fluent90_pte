@@ -26,7 +26,7 @@ export function BrandMark({ className = 'h-8 w-8 text-[11px]' }: { className?: s
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sun to-coral-400 font-display font-bold tracking-tight text-ink shadow-sm shadow-coral-400/40 ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border-[3px] border-ink bg-pastel-blue font-display font-bold tracking-tight text-ink shadow-[3px_3px_0_#2D3748] dark:border-slate-400 dark:shadow-[3px_3px_0_#0B0F19] ${className}`}
     >
       90
     </span>
@@ -38,14 +38,14 @@ const TOUR_AUTO_START = import.meta.env.MODE !== 'test'
 
 export default function AppShell() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 md:flex dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-white text-slate-900 md:flex dark:bg-slate-950 dark:text-slate-100">
       <a
         href="#main"
         className={`sr-only z-50 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 ${focusRing}`}
       >
         Skip to content
       </a>
-      <aside className="border-b border-slate-200 bg-slate-100/70 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r dark:border-slate-800 dark:bg-slate-900/40">
+      <aside className="border-b-[3px] border-ink bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r-[3px] dark:border-slate-500 dark:bg-slate-900">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 md:px-5 md:pt-6">
           <Link to="/" className={`flex items-center gap-2.5 rounded-lg ${focusRing}`}>
             <BrandMark />
@@ -65,8 +65,8 @@ export default function AppShell() {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${focusRing} ${
                       isActive
-                        ? 'clay-sm font-bold text-indigo-700 dark:text-white'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
+                        ? 'clay-sm !bg-pastel-blue font-bold !text-ink'
+                        : 'border-[3px] border-transparent text-slate-600 hover:bg-band hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
                     }`
                   }
                 >
@@ -84,7 +84,7 @@ export default function AppShell() {
         </p>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="hidden h-14 items-center justify-end border-b border-slate-200 px-6 md:flex dark:border-slate-800">
+        <header className="hidden h-14 items-center justify-end border-b-2 border-slate-200 px-6 md:flex dark:border-slate-800">
           <ThemeToggle />
         </header>
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
