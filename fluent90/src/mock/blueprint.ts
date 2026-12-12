@@ -81,3 +81,6 @@ export function blockOf(type: QuestionTypeId): BlueprintBlock {
 export const sectionOf = (type: QuestionTypeId): Section => QUESTION_TYPES[type].section
 
 export const needsMicrophone = (kind: MockKind) => kind === 'full' || kind === 'speaking-writing'
+
+/** How many questions a mock of this kind holds. */
+export const itemCount = (kind: MockKind) => blueprintFor(kind).reduce((n, b) => n + b.items.reduce((m, [, c]) => m + c, 0), 0)

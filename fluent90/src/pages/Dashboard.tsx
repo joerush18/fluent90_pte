@@ -19,7 +19,7 @@ import { listAttempts } from '../storage/attempts'
 
 const TrendChart = lazy(() => import('../components/dashboard/TrendChart'))
 
-type Data = {
+export type DashboardData = {
   total: number
   windowCount: number
   estimate: ScoreEstimate | null
@@ -29,9 +29,9 @@ type Data = {
   streak: number
 }
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: Data }
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: DashboardData }
 
-export function buildDashboard(attempts: Attempt[], now: number): Data {
+export function buildDashboard(attempts: Attempt[], now: number): DashboardData {
   const inWindow = attemptsWithin(attempts, ESTIMATE_WINDOW_DAYS, now).filter((a) => !a.auto)
   return {
     total: attempts.length,
@@ -107,7 +107,7 @@ function Message({ title, body, children }: { title: string; body: string; child
   )
 }
 
-function ScoreTiles({ data }: { data: Data }) {
+export function ScoreTiles({ data }: { data: DashboardData }) {
   const e = data.estimate
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -180,7 +180,7 @@ function TrendTable({ points }: { points: TrendPoint[] }) {
   )
 }
 
-function Ready({ data, now }: { data: Data; now: number }) {
+function Ready({ data, now }: { data: DashboardData; now: number }) {
   return (
     <div className="space-y-6">
       <ScoreTiles data={data} />

@@ -203,7 +203,7 @@ describe('Reading screens', () => {
         <PracticePicker />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('heading', { level: 1, name: 'Choose a question type' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument()
     const sections = ['Speaking & Writing', 'Reading', 'Listening'].map((name) =>
       screen.getByRole('region', { name }),
     )

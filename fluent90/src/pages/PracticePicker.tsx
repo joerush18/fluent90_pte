@@ -5,7 +5,9 @@ import { SECTIONS, SECTION_ACCENTS } from '../domain/sections'
 import type { QuestionTypeId } from '../domain/types'
 import { getQuestions } from '../content'
 import { isTypeReady } from '../questions/registry'
+import { MOCK_KINDS, itemCount } from '../mock/blueprint'
 import { listAttempts } from '../storage/attempts'
+import { ScoreTiles, buildDashboard, type DashboardData } from './Dashboard'
 
 type Stats = { best: number; average: number; count: number }
 
@@ -86,6 +88,68 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
   )
 }
 
+const sectionLink =
+  'inline-flex min-h-[44px] items-center text-sm font-bold text-indigo-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300'
+
+function Progress() {
+  const [data, setData] = useState<DashboardData | null | 'none'>(null)
+  useEffect(() => {
+    let live = true
+    listAttempts()
+      .then((a) => live && setData(buildDashboard(a, Date.now())))
+      .catch(() => live && setData('none')) // storage unavailable: show the empty strip
+    return () => {
+      live = false
+    }
+  }, [])
+  const ready = data && data !== 'none' && data.estimate ? data : null
+  return (
+    <section aria-labelledby="progress" className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="progress" className="text-lg font-semibold text-slate-900 dark:text-white">
+          Your progress
+        </h2>
+        <Link to="/dashboard" className={sectionLink}>
+          Open dashboard
+        </Link>
+      </div>
+      {ready ? (
+        <ScoreTiles data={ready} />
+      ) : (
+        data !== null && <p className="clay-sm p-5 text-slate-600 dark:text-slate-400">Answer a question to see your scores here.</p>
+      )}
+    </section>
+  )
+}
+
+function MockTests() {
+  return (
+    <section aria-labelledby="mocks" className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="mocks" className="text-lg font-semibold text-slate-900 dark:text-white">
+          Mock tests
+        </h2>
+        <Link to="/mock" className={sectionLink}>
+          Open mock tests
+        </Link>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {MOCK_KINDS.map(({ kind, title }) => (
+          <li key={kind}>
+            <Link
+              to="/mock"
+              className={`clay-sm flex h-full flex-col p-5 motion-safe:transition motion-safe:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${kind === 'full' ? '!bg-pastel-blue text-ink' : ''}`}
+            >
+              <span className={`font-semibold ${kind === 'full' ? '' : 'text-slate-900 dark:text-white'}`}>{title}</span>
+              <span className={`mt-1 text-sm ${kind === 'full' ? 'text-slate-700' : 'text-slate-600 dark:text-slate-400'}`}>{`${itemCount(kind)} questions`}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function PracticePicker() {
   const [stats, setStats] = useState<Partial<Record<QuestionTypeId, Stats>>>({})
   const { hash } = useLocation()
@@ -114,11 +178,15 @@ export default function PracticePicker() {
   return (
     <div className="mx-auto max-w-6xl space-y-12">
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Choose a question type</h1>
-        <p className="max-w-2xl text-slate-500 dark:text-slate-400">
-          Practise one task at a time with instant scoring. Your best and average scores appear on each card.
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Practice</h1>
+        <p className="max-w-2xl text-slate-600 dark:text-slate-400">
+          Your scores, full mock tests and every question type in one place. Open a question type to read about it and pick a
+          question.
         </p>
       </header>
+
+      <Progress />
+      <MockTests />
 
       {SECTIONS.map((section) => {
         const types = TYPE_IDS.filter((t) => QUESTION_TYPES[t].section === section.id)

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
 import Home from './pages/Home'
 import PracticePicker from './pages/PracticePicker'
+import ModulePage from './pages/ModulePage'
 import PracticeRunner from './pages/PracticeRunner'
 import MockHome from './pages/MockHome'
 import MockExam from './pages/MockExam'
@@ -15,7 +16,7 @@ export default function AppRoutes() {
       <Route element={<AppShell />}>
         <Route path="/" element={<Home />} />
         <Route path="/practice" element={<PracticePicker />} />
-        <Route path="/practice/:typeId" element={<PracticeRunner />} />
+        <Route path="/practice/:typeId" element={<ModulePage />} />
         <Route path="/practice/:typeId/:questionId" element={<PracticeRunner />} />
         <Route path="/mock" element={<MockHome />} />
         <Route path="/dashboard" element={<Dashboard />} />

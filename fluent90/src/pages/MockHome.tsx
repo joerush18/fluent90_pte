@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import { assembleMock } from '../mock/assemble'
-import { MOCK_KINDS, blueprintFor, type MockKind } from '../mock/blueprint'
+import { MOCK_KINDS, itemCount, type MockKind } from '../mock/blueprint'
 import { estimateScores, sessionAttempts } from '../mock/estimate'
 import type { Attempt } from '../domain/types'
 import { listAttempts } from '../storage/attempts'
@@ -15,7 +15,6 @@ const BLURBS: Record<MockKind, string> = {
   listening: 'Summarize Spoken Text, then 15 questions in 43 minutes. Use headphones.',
 }
 
-const itemCount = (kind: MockKind) => blueprintFor(kind).reduce((n, b) => n + b.items.reduce((m, [, c]) => m + c, 0), 0)
 const kindTitle = (kind: MockKind) => MOCK_KINDS.find((k) => k.kind === kind)!.title
 
 type Past = { session: MockSession; overall: number }

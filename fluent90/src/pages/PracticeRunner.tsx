@@ -11,7 +11,7 @@ import { aiMaxWaitMs, scoreAttempt } from '../scoring/scoreAttempt'
 import { saveAttempt, saveRecording } from '../storage/attempts'
 import { loadSettings } from '../storage/settings'
 
-const DIFFICULTY = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
+export const DIFFICULTY = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
 
 /** "Scoring…" copy with the real worst case: Groq speaking is Whisper then scoring (two stages). */
 export function scoringMessage(provider: ProviderId, type: QuestionTypeId): string {
@@ -26,7 +26,7 @@ export function practicePath(type: QuestionTypeId, questionId?: string): string 
   return questionId ? `/practice/${type}/${questionId}` : `/practice/${type}`
 }
 
-function BackLink({ to = '/practice', label = 'All question types' }: { to?: string; label?: string }) {
+export function BackLink({ to = '/practice', label = 'All question types' }: { to?: string; label?: string }) {
   return (
     <Link
       to={to}

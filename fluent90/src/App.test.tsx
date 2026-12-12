@@ -12,6 +12,6 @@ describe('App', () => {
     )
     expect(screen.getByRole('heading', { name: 'Fluent90' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Practice' }))
-    expect(screen.getByRole('heading', { name: 'Choose a question type' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Practice', level: 1 })).toBeInTheDocument()
   })
 })

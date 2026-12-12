@@ -68,3 +68,54 @@ it('scrolls only after the stats have rendered, so the target does not move', as
   await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0))
   expect(seen.every(Boolean)).toBe(true)
 })
+
+describe('practice hub', () => {
+  const hub = () =>
+    render(
+      <MemoryRouter>
+        <PracticePicker />
+      </MemoryRouter>,
+    )
+
+  it('is titled Practice', () => {
+    hub()
+    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument()
+  })
+
+  it('shows an empty progress strip with a dashboard link before any attempt', async () => {
+    hub()
+    const progress = screen.getByRole('region', { name: 'Your progress' })
+    expect(await within(progress).findByText('Answer a question to see your scores here.')).toBeInTheDocument()
+    expect(within(progress).getByRole('link', { name: 'Open dashboard' })).toHaveAttribute('href', '/dashboard')
+  })
+
+  it('shows estimated scores once there are attempts', async () => {
+    await saveAttempt({
+      id: 'p1',
+      questionId: 'reorder-paragraphs-01',
+      type: 'reorder-paragraphs',
+      mode: 'practice',
+      response: [],
+      result: { method: 'exact', criteria: [], total: 3, max: 4 },
+      provider: 'none',
+      createdAt: Date.now(),
+    })
+    hub()
+    const progress = screen.getByRole('region', { name: 'Your progress' })
+    expect(await within(progress).findByText('Estimated overall')).toBeInTheDocument()
+  })
+
+  it('lists the four mock tests, each opening the mock test page', () => {
+    hub()
+    const mocks = screen.getByRole('region', { name: 'Mock tests' })
+    const cards = within(within(mocks).getByRole('list')).getAllByRole('link')
+    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/mock', '/mock', '/mock', '/mock'])
+    expect(cards[0]).toHaveAccessibleName(/Full mock test/)
+    expect(within(mocks).getByRole('link', { name: 'Open mock tests' })).toHaveAttribute('href', '/mock')
+  })
+
+  it('sends module cards to the module page, not straight into a question', () => {
+    hub()
+    expect(screen.getByRole('link', { name: /Read Aloud/ })).toHaveAttribute('href', '/practice/read-aloud')
+  })
+})
