@@ -120,6 +120,17 @@ describe('Home landing page', () => {
     expect(chip.className).toMatch(/(^|\s)!bg-/)
   })
 
+  it('only lifts catalogue cards on hover when motion is allowed', () => {
+    page()
+    const card = screen.getByRole('heading', { level: 3, name: 'Reading' }).closest('a')!
+    for (const c of card.className.split(/\s+/)) if (c.includes('hover:') && c.includes('translate')) expect(c.startsWith('motion-safe:')).toBe(true)
+  })
+
+  it('states no exam timings it cannot keep current', () => {
+    page()
+    expect(document.body.textContent).not.toMatch(/min in the exam/)
+  })
+
   it('uses no emoji', () => {
     page()
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u)

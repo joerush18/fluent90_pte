@@ -20,21 +20,18 @@ const focusRing =
 /** Full-bleed band: cancels the shell's <main> padding so the colour reaches the edges. */
 const bleed = '-mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10'
 
-/** Card colour, icon and rough exam time per test part. Literal classes so Tailwind keeps them. */
-const PART_STYLE: Record<Section, { tile: string; icon: string; minutes: number }> = {
+/** Card colour and icon per test part. Literal classes so Tailwind keeps them. */
+const PART_STYLE: Record<Section, { tile: string; icon: string }> = {
   'speaking-writing': {
     tile: 'bg-pink-pastel',
-    minutes: 77,
     icon: 'M10 2a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Zm-6 8h2a4 4 0 0 0 8 0h2a6 6 0 0 1-5 5.9V18H9v-2.1A6 6 0 0 1 4 10Z',
   },
   reading: {
     tile: 'bg-pastel-blue',
-    minutes: 30,
     icon: 'M2 4.5C4.5 3.5 7 3.6 9 5v11c-2-1.4-4.5-1.5-7-.5v-11Zm16 0v11c-2.5-1-5-.9-7 .5V5c2-1.4 4.5-1.5 7-.5Z',
   },
   listening: {
     tile: 'bg-pastel-mint',
-    minutes: 43,
     icon: 'M10 2a7 7 0 0 0-7 7v5a3 3 0 0 0 3 3h1v-7H5V9a5 5 0 0 1 10 0v1h-2v7h1a3 3 0 0 0 3-3V9a7 7 0 0 0-7-7Z',
   },
 }
@@ -155,7 +152,7 @@ export default function Home() {
               <li key={s.id}>
                 <Link
                   to={`/practice#section-${s.id}`}
-                  className={`clay group flex h-full flex-col p-6 hover:-translate-x-0.5 hover:-translate-y-0.5 ${focusRing}`}
+                  className={`clay group flex h-full flex-col p-6 motion-safe:hover:-translate-x-0.5 motion-safe:hover:-translate-y-0.5 ${focusRing}`}
                 >
                   <span className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl border-[3px] border-ink ${style.tile}`}>
                     <svg viewBox="0 0 20 20" className="h-7 w-7 fill-ink" aria-hidden>
@@ -164,10 +161,7 @@ export default function Home() {
                   </span>
                   <h3 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">{s.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{s.blurb}</p>
-                  <p className="mt-4 flex flex-wrap gap-x-4 text-sm font-bold text-slate-800 dark:text-slate-100">
-                    <span>{`${types.length} question types`}</span>
-                    <span className="text-slate-600 dark:text-slate-300">{`~${style.minutes} min in the exam`}</span>
-                  </p>
+                  <p className="mt-4 text-sm font-bold text-slate-800 dark:text-slate-100">{`${types.length} question types`}</p>
                   <ul className="mt-4 flex flex-wrap gap-2">
                     {types.slice(0, 3).map((t) => (
                       <li key={t} className="clay-chip">
