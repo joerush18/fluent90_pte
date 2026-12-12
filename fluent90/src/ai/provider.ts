@@ -1,9 +1,11 @@
 import type { CriterionScore, ProviderId, QuestionTypeId } from '../domain/types'
 import type { Settings } from '../storage/settings'
 import { geminiProvider } from './providers/gemini'
+import { anthropicProvider } from './providers/anthropic'
 import { groqProvider } from './providers/groq'
 import { noneProvider } from './providers/none'
 import { ollamaProvider } from './providers/ollama'
+import { openaiProvider } from './providers/openai'
 
 export { AI_TIMEOUT_MS, AiError } from './providers/http'
 
@@ -38,6 +40,9 @@ export type ScoringProvider = {
  *   gemini-3.8-flash is the current stable Flash model, free tier, accepts text/image/video/audio input.
  * - groq: https://console.groq.com/docs/models — llama-3.3-70b-versatile is a production chat model
  *   (supports JSON mode); whisper-large-v3-turbo is a production speech-to-text model.
+ * - openai: https://developers.openai.com/api/docs/models — gpt-6-luna is the low-cost model; gpt-transcribe is
+ *   the recommended speech-to-text model (https://developers.openai.com/api/docs/guides/speech-to-text).
+ * - anthropic: claude-opus-5-5 is Anthropic's current default model.
  * - ollama: https://ollama.com/library/llama3.1 — llama3.1:8b (4.9 GB, 8B instruct).
  */
 export const DEFAULT_MODELS = {
@@ -45,6 +50,9 @@ export const DEFAULT_MODELS = {
   groq: 'llama-3.3-70b-versatile',
   groqWhisper: 'whisper-large-v3-turbo',
   ollama: 'llama3.1:8b',
+  openai: 'gpt-6-luna',
+  openaiTranscribe: 'gpt-transcribe',
+  anthropic: 'claude-opus-5-5',
 } as const
 
 export const PROVIDER_LABELS: Record<ProviderId, string> = {
@@ -52,6 +60,8 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
   ollama: 'Ollama',
   gemini: 'Gemini',
   groq: 'Groq',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic (Claude)',
 }
 
 export function getProvider(settings: Settings): ScoringProvider {
@@ -60,6 +70,10 @@ export function getProvider(settings: Settings): ScoringProvider {
       return geminiProvider(settings)
     case 'groq':
       return groqProvider(settings)
+    case 'openai':
+      return openaiProvider(settings)
+    case 'anthropic':
+      return anthropicProvider(settings)
     case 'ollama':
       return ollamaProvider(settings)
     default:

@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { ProviderId, Question, ScoreResult } from '../../domain/types'
 import { answerReview, type ReviewRow } from './answerReview'
 
-const PROVIDER_NAMES: Record<ProviderId, string> = { none: 'None', ollama: 'Ollama', gemini: 'Gemini', groq: 'Groq' }
+const PROVIDER_NAMES: Record<ProviderId, string> = { none: 'None', ollama: 'Ollama', gemini: 'Gemini', groq: 'Groq', openai: 'OpenAI', anthropic: 'Claude' }
 
 export function methodLabel(method: ScoreResult['method'], provider: ProviderId): string {
   if (method === 'exact') return 'Exact'

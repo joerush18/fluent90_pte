@@ -76,7 +76,7 @@ describe('storage', () => {
   it('loadSettings drops fields of the wrong type back to defaults', () => {
     localStorage.setItem(
       'fluent90.settings',
-      JSON.stringify({ provider: 'openai', geminiKey: 42, groqKey: 'gk', ollamaUrl: null, geminiModel: ['x'], ollamaModel: 'm' }),
+      JSON.stringify({ provider: 'mistral', geminiKey: 42, groqKey: 'gk', ollamaUrl: null, geminiModel: ['x'], ollamaModel: 'm' }),
     )
     expect(loadSettings()).toEqual({ provider: 'none', groqKey: 'gk', ollamaUrl: 'http://localhost:11434', ollamaModel: 'm' })
     localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'groq' }))

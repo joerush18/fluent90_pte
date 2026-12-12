@@ -29,7 +29,7 @@ export type QuestionBase = { id: string; type: QuestionTypeId; difficulty: 1 | 2
 
 export type { Question } from '../content/schema'
 
-export type ProviderId = 'none' | 'ollama' | 'gemini' | 'groq'
+export type ProviderId = 'none' | 'ollama' | 'gemini' | 'groq' | 'openai' | 'anthropic'
 
 export type CriterionScore = {
   key: string

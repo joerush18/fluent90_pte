@@ -15,6 +15,8 @@ const DESCRIPTIONS: Record<ProviderId, string> = {
   none: 'Scores with simple built-in rules. Writing, reading and listening answers stay in your browser; speaking is transcribed by the browser\'s speech service (in Chrome, Google\'s servers).',
   gemini: 'Free key from Google AI Studio. Listens to your recordings, so it can judge pronunciation.',
   groq: 'Free key from console.groq.com. Transcribes recordings with Whisper, then scores the text.',
+  openai: 'Paid key from platform.openai.com. Transcribes recordings with gpt-transcribe, then scores the text.',
+  anthropic: 'Paid key from console.anthropic.com. Scores the text; speaking uses the browser\'s transcript.',
   ollama: 'Runs a model on your own computer. No key needed. Answers stay local only while the URL is localhost; speaking is still transcribed by the browser\'s speech service.',
 }
 
@@ -114,7 +116,7 @@ export default function Settings() {
   }
 
   function removeKeys() {
-    update({ geminiKey: undefined, groqKey: undefined })
+    update({ geminiKey: undefined, groqKey: undefined, openaiKey: undefined, anthropicKey: undefined })
     setTestStatus({ kind: 'ok', text: 'API keys removed from this browser.' })
   }
 
@@ -173,7 +175,7 @@ export default function Settings() {
     }
   }
 
-  const hasKeys = !!(s.geminiKey || s.groqKey)
+  const hasKeys = !!(s.geminiKey || s.groqKey || s.openaiKey || s.anthropicKey)
   const ollamaModel = s.ollamaModel?.trim() || DEFAULT_MODELS.ollama
   const origin = window.location.origin
 
@@ -247,6 +249,44 @@ export default function Settings() {
                   placeholder={DEFAULT_MODELS.groq}
                   value={s.groqModel ?? ''}
                   onChange={(e) => update({ groqModel: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+        )}
+
+        {s.provider === 'openai' && (
+          <div className="space-y-4">
+            <Field label="OpenAI API key" hint="Create a key at platform.openai.com → API keys. Usage is billed to your OpenAI account.">
+              {(id) => <KeyInput id={id} value={s.openaiKey ?? ''} onChange={(v) => update({ openaiKey: v })} />}
+            </Field>
+            <Field label="OpenAI model" hint={`Leave empty for ${DEFAULT_MODELS.openai}. Speech is transcribed with ${DEFAULT_MODELS.openaiTranscribe}.`}>
+              {(id) => (
+                <input
+                  id={id}
+                  className={inputCls}
+                  placeholder={DEFAULT_MODELS.openai}
+                  value={s.openaiModel ?? ''}
+                  onChange={(e) => update({ openaiModel: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+        )}
+
+        {s.provider === 'anthropic' && (
+          <div className="space-y-4">
+            <Field label="Anthropic API key" hint="Create a key at console.anthropic.com → API keys. Usage is billed to your Anthropic account.">
+              {(id) => <KeyInput id={id} value={s.anthropicKey ?? ''} onChange={(v) => update({ anthropicKey: v })} />}
+            </Field>
+            <Field label="Claude model" hint={`Leave empty for ${DEFAULT_MODELS.anthropic}. For lower cost, enter claude-haiku-5-5.`}>
+              {(id) => (
+                <input
+                  id={id}
+                  className={inputCls}
+                  placeholder={DEFAULT_MODELS.anthropic}
+                  value={s.anthropicModel ?? ''}
+                  onChange={(e) => update({ anthropicModel: e.target.value })}
                 />
               )}
             </Field>
