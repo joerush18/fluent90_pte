@@ -189,7 +189,8 @@ They can change.
 Only a Gemini key makes the voice; the other providers' keys are used for scoring alone. For comparison, reading the
 whole bank (about 46,000 characters) with other services would cost about $1.01 on Groq's
 `canopylabs/orpheus-v1-english` ($22 per 1M characters, a preview model) or about $0.69 on OpenAI's `tts-1`
-($15 per 1M characters). Anthropic has no text-to-speech.
+($15 per 1M characters). Anthropic has no text-to-speech, and neither does Ollama's API: its chat endpoint
+returns text only and has no transcription endpoint, so with Ollama, speaking is scored from the browser's transcript.
 
 ## Run it locally
 
