@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="text-slate-500 dark:text-slate-400">That page does not exist. It may have moved, or the link has a typo.</p>
       <Link
         to="/"
-        className="inline-flex h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+        className="clay-btn clay-btn-coral text-sm"
       >
         Back to home
       </Link>

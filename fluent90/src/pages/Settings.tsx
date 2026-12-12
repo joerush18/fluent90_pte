@@ -22,7 +22,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section
       aria-labelledby={id}
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
+      className="clay space-y-5 p-6"
     >
       <h2 id={id} className="text-lg font-semibold text-slate-900 dark:text-white">
         {title}

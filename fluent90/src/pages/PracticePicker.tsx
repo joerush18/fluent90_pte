@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { QUESTION_TYPES } from '../domain/questionTypes'
 import { SECTIONS, SECTION_ACCENTS } from '../domain/sections'
 import type { QuestionTypeId } from '../domain/types'
@@ -71,16 +71,16 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
     </>
   )
 
-  const shell = 'flex h-full flex-col rounded-2xl border p-5 transition'
+  const shell = 'flex h-full flex-col p-5'
   return ready ? (
     <Link
       to={`/practice/${type}`}
-      className={`${shell} group border-slate-200 bg-white shadow-sm hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-indigo-500/50`}
+      className={`${shell} clay-sm group motion-safe:transition motion-safe:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500`}
     >
       {body}
     </Link>
   ) : (
-    <div aria-disabled="true" className={`${shell} border-dashed border-slate-200 bg-slate-50/50 opacity-70 dark:border-slate-800 dark:bg-slate-900/20`}>
+    <div aria-disabled="true" className={`${shell} rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 opacity-70 dark:border-slate-800 dark:bg-slate-900/20`}>
       {body}
     </div>
   )
@@ -88,6 +88,15 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
 
 export default function PracticePicker() {
   const [stats, setStats] = useState<Partial<Record<QuestionTypeId, Stats>>>({})
+  const { hash } = useLocation()
+
+  // Landing-page catalogue links arrive as /practice#section-<id>.
+  useEffect(() => {
+    if (!hash) return
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))?.closest('section')
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    target?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [hash])
 
   useEffect(() => {
     let live = true

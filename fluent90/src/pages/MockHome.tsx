@@ -109,7 +109,7 @@ export default function MockHome() {
         {MOCK_KINDS.map(({ kind, title }) => (
           <div
             key={kind}
-            className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
+            className="clay flex flex-col justify-between gap-5 p-6"
           >
             <div className="space-y-2">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
@@ -130,7 +130,7 @@ export default function MockHome() {
         {past.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400">Finished tests and their estimated scores appear here.</p>
         ) : (
-          <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/60">
+          <ul className="clay divide-y divide-slate-200 dark:divide-slate-800">
             {past.map(({ session, overall }) => (
               <li key={session.id}>
                 <Link

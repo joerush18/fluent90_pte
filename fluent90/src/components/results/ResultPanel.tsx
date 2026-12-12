@@ -121,7 +121,7 @@ export default function ResultPanel({ question, response, result, provider, acti
   return (
     <section
       aria-labelledby={headingId}
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/60"
+      className="clay-sm overflow-hidden"
     >
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-slate-100 p-6 sm:p-8 dark:border-slate-800">
         <div className="space-y-2">

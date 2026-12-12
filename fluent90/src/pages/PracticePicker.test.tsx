@@ -32,3 +32,15 @@ it('leaves attempts a mock recorded empty out of the averages', async () => {
   expect(await within(card).findByText('75%')).toBeInTheDocument() // average of 100% and 50%
   expect(within(card).getByText('2')).toBeInTheDocument() // attempts
 })
+
+it('scrolls to the section named in the URL hash', async () => {
+  const spy = vi.fn()
+  Element.prototype.scrollIntoView = spy
+  render(
+    <MemoryRouter initialEntries={['/practice#section-reading']}>
+      <PracticePicker />
+    </MemoryRouter>,
+  )
+  await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+  expect((spy.mock.contexts[0] as Element).querySelector('#section-reading')).not.toBeNull()
+})

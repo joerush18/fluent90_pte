@@ -111,7 +111,7 @@ export default function Tour({ autoStart = true }: { autoStart?: boolean }) {
         aria-labelledby={titleId}
         aria-describedby={bodyId}
         onKeyDown={onKeyDown}
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-7 dark:border-slate-800 dark:bg-slate-900"
+        className="clay w-full max-w-md p-6 sm:p-7"
       >
         <div className="flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
