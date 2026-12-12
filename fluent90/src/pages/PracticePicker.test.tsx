@@ -44,3 +44,27 @@ it('scrolls to the section named in the URL hash', async () => {
   await vi.waitFor(() => expect(spy).toHaveBeenCalled())
   expect((spy.mock.contexts[0] as Element).querySelector('#section-reading')).not.toBeNull()
 })
+
+it('scrolls only after the stats have rendered, so the target does not move', async () => {
+  await saveAttempt({
+    id: 'r1',
+    questionId: 'reorder-paragraphs-01',
+    type: 'reorder-paragraphs',
+    mode: 'practice',
+    response: [],
+    result: { method: 'exact', criteria: [], total: 3, max: 4 },
+    provider: 'none',
+    createdAt: Date.now(),
+  })
+  const seen: boolean[] = []
+  Element.prototype.scrollIntoView = vi.fn(() => {
+    seen.push(document.body.textContent!.includes('75%'))
+  })
+  render(
+    <MemoryRouter initialEntries={['/practice#section-listening']}>
+      <PracticePicker />
+    </MemoryRouter>,
+  )
+  await vi.waitFor(() => expect(seen.length).toBeGreaterThan(0))
+  expect(seen.every(Boolean)).toBe(true)
+})

@@ -72,7 +72,7 @@ export default function ProgressDemo() {
     return () => cancelAnimationFrame(id)
   }, [view.kind])
 
-  if (view.kind === 'loading') return <div className="clay h-72 animate-pulse" aria-busy="true" aria-label="Loading progress" />
+  if (view.kind === 'loading') return <div className="clay h-72 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading progress" />
 
   const data = view.kind === 'real' ? view : EXAMPLE_PROGRESS
   const skills: Record<Skill, number | null> = data.skills

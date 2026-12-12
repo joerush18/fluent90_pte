@@ -165,6 +165,10 @@ h3 {
   .dark .clay-btn:focus-visible {
     outline-color: #ffc93c;
   }
+  /* The sunshine band stays sunny in dark mode, so its focus outline stays ink. */
+  .dark .clay-band-sun .clay-btn:focus-visible {
+    outline-color: #3a2a12;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

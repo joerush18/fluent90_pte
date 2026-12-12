@@ -163,7 +163,7 @@ export default function ReadingFillBlanksView({ question, strict, disabled, onSu
           ),
         )}
         {used.size === bank.length && (
-          <span className="text-sm text-slate-400 dark:text-slate-500">All words placed</span>
+          <span className="text-sm text-slate-500 dark:text-slate-400">All words placed</span>
         )}
       </div>
       <p aria-live="polite" className="sr-only">

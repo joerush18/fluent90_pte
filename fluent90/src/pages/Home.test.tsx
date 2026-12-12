@@ -76,6 +76,21 @@ describe('Home landing page', () => {
     expect(screen.queryByText(/Example progress/)).toBeNull()
   })
 
+  it('puts the enrolment band on the sunshine clay band class', () => {
+    page()
+    const h = screen.getByRole('heading', { level: 2, name: 'Start your PTE practice today' })
+    expect(h.closest('section')).toHaveClass('clay-band-sun')
+  })
+
+  it('only pulses the loading skeleton when motion is allowed', () => {
+    mockList.mockReset()
+    mockList.mockImplementation(() => new Promise(() => {}))
+    page()
+    const sk = screen.getByLabelText('Loading progress')
+    expect(sk.className).toContain('motion-safe:animate-pulse')
+    expect(sk.className.split(/\s+/)).not.toContain('animate-pulse')
+  })
+
   it('labels the testimonials as samples', () => {
     page()
     const label = screen.getByText('Sample quotes — illustrative, not real reviews')

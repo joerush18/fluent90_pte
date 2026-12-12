@@ -42,7 +42,7 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
           {def.short}
         </span>
         {ready ? (
-          <span className="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
             {count} {count === 1 ? 'question' : 'questions'}
           </span>
         ) : (
@@ -55,15 +55,15 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
       {stats && (
         <dl className="mt-4 flex gap-6 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
           <div>
-            <dt className="text-slate-400 dark:text-slate-500">Best</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Best</dt>
             <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{`${stats.best}%`}</dd>
           </div>
           <div>
-            <dt className="text-slate-400 dark:text-slate-500">Average</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Average</dt>
             <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{`${stats.average}%`}</dd>
           </div>
           <div>
-            <dt className="text-slate-400 dark:text-slate-500">Attempts</dt>
+            <dt className="text-slate-500 dark:text-slate-400">Attempts</dt>
             <dd className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{stats.count}</dd>
           </div>
         </dl>
@@ -89,20 +89,23 @@ function Card({ type, stats }: { type: QuestionTypeId; stats?: Stats }) {
 export default function PracticePicker() {
   const [stats, setStats] = useState<Partial<Record<QuestionTypeId, Stats>>>({})
   const { hash } = useLocation()
+  const [statsSettled, setStatsSettled] = useState(false)
 
-  // Landing-page catalogue links arrive as /practice#section-<id>.
+  // Landing-page catalogue links arrive as /practice#section-<id>. Wait until the stats rows have
+  // rendered, since they change card heights and would push the target after an early scroll.
   useEffect(() => {
-    if (!hash) return
+    if (!hash || !statsSettled) return
     const target = document.getElementById(decodeURIComponent(hash.slice(1)))?.closest('section')
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     target?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-  }, [hash])
+  }, [hash, statsSettled])
 
   useEffect(() => {
     let live = true
     loadStats(TYPE_IDS.filter(isTypeReady))
       .then((s) => live && setStats(s))
       .catch(() => {}) // storage unavailable: show cards without stats
+      .finally(() => live && setStatsSettled(true))
     return () => {
       live = false
     }

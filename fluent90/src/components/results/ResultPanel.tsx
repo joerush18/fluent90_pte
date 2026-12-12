@@ -64,7 +64,7 @@ function Answers({ rows, ordered }: { rows: ReviewRow[]; ordered: boolean }) {
     <List className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
       {rows.map((r, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-3 text-sm">
-          <span className="w-auto shrink-0 pt-0.5 text-xs font-medium tabular-nums text-slate-400 sm:w-40 dark:text-slate-500">
+          <span className="w-auto shrink-0 pt-0.5 text-xs font-medium tabular-nums text-slate-500 sm:w-40 dark:text-slate-400">
             {r.label}
           </span>
           <span className="min-w-0 flex-1 text-slate-800 dark:text-slate-100">

@@ -83,7 +83,7 @@ export function McBody({
                   className="mt-1 h-4 w-4 shrink-0 accent-indigo-600 focus:outline-none"
                 />
                 <span className="flex gap-3 text-[15px] leading-6 text-slate-700 dark:text-slate-200">
-                  <span aria-hidden className="font-semibold text-slate-400 dark:text-slate-500">
+                  <span aria-hidden className="font-semibold text-slate-500 dark:text-slate-400">
                     {String.fromCharCode(65 + pos)}
                   </span>
                   <span>{question.options[i]}</span>

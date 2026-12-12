@@ -79,7 +79,7 @@ export default function AppShell() {
             ))}
           </ul>
         </nav>
-        <p className="hidden px-5 pb-6 text-xs leading-5 text-slate-400 md:block dark:text-slate-500">
+        <p className="hidden px-5 pb-6 text-xs leading-5 text-slate-500 md:block dark:text-slate-400">
           Not affiliated with Pearson. All practice content is original.
         </p>
       </aside>
@@ -90,7 +90,7 @@ export default function AppShell() {
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-8 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </main>
-        <footer className="px-4 pb-6 text-center text-xs text-slate-400 md:hidden dark:text-slate-500">
+        <footer className="px-4 pb-6 text-center text-xs text-slate-500 md:hidden dark:text-slate-400">
           Not affiliated with Pearson. All practice content is original.
         </footer>
       </div>

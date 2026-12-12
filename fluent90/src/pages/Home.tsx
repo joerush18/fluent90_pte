@@ -161,7 +161,7 @@ export default function Home() {
       </section>
 
       {/* Enrolment CTA */}
-      <section aria-labelledby="home-enrol" className="clay-sm !border-0 relative overflow-hidden !bg-sun px-6 py-12 text-center sm:px-12">
+      <section aria-labelledby="home-enrol" className="clay-sm clay-band-sun !border-0 relative overflow-hidden !bg-sun px-6 py-12 text-center sm:px-12">
         <div aria-hidden className="pointer-events-none absolute -left-12 -top-12 h-40 w-40 rounded-full bg-white/30" />
         <div aria-hidden className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-coral-400/30" />
         <h2 id="home-enrol" className="relative text-3xl font-bold tracking-tight text-ink sm:text-4xl">

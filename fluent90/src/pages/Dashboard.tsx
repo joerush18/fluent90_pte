@@ -133,7 +133,7 @@ function ScoreTiles({ data }: { data: Data }) {
             <p className="mt-3 text-3xl font-semibold tabular-nums text-slate-900 dark:text-white" aria-label={`Estimated ${s.label} ${show(v)}`}>
               {show(v)}
             </p>
-            <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Estimated, 10–90</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Estimated, 10–90</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden>
               <div className="h-full rounded-full" style={{ width: `${v == null ? 0 : ((v - 10) / 80) * 100}%`, background: s.color }} />
             </div>
@@ -187,7 +187,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
 
       <Section
         title="Skill trend"
-        aside={<p className="text-xs text-slate-400 dark:text-slate-500">{`Each day: the estimate over the ${ESTIMATE_WINDOW_DAYS} days before it`}</p>}
+        aside={<p className="text-xs text-slate-500 dark:text-slate-400">{`Each day: the estimate over the ${ESTIMATE_WINDOW_DAYS} days before it`}</p>}
       >
         <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/70" />}>
           <TrendChart points={data.trend} />
@@ -196,7 +196,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <Section title="Weakest question types" aside={<p className="text-xs text-slate-400 dark:text-slate-500">Average score, 2+ attempts</p>}>
+        <Section title="Weakest question types" aside={<p className="text-xs text-slate-500 dark:text-slate-400">Average score, 2+ attempts</p>}>
           {data.weakest.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Try a question type at least twice and your weakest ones will show up here.
@@ -237,7 +237,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
               <li key={a.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{QUESTION_TYPES[a.type].label}</p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">{when(a.createdAt, now)}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{when(a.createdAt, now)}</p>
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -255,7 +255,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
         </Section>
       </div>
 
-      <p className="text-xs leading-5 text-slate-400 dark:text-slate-500">
+      <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
         Estimates put your practice scores on the 10–90 PTE scale, weighting each question type by the skills it tests.
         They are a guide to progress, not an official score. Speaking and writing use basic scoring unless an AI provider
         is set in Settings.

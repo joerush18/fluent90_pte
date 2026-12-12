@@ -36,6 +36,8 @@ describe('Sunny Playground palette', () => {
     ['coral-400 on cocoa-950', coral[400], cocoa[950]],
     ['coral-600 link on white', coral[600], '#FFFFFF'],
     ['coral-600 link on cocoa-50', coral[600], cocoa[50]],
+    ['cocoa-400 muted on cocoa-900', cocoa[400], cocoa[900]],
+    ['cocoa-400 muted on dark clay card', cocoa[400], '#2A1F10'],
   ])('%s meets 4.5:1', (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5)
   })
@@ -45,6 +47,9 @@ describe('clay kit CSS', () => {
   it('defines the clay classes', () => {
     for (const cls of ['.clay', '.clay-sm', '.clay-inset', '.clay-btn', '.clay-btn-coral', '.clay-btn-sun', '.clay-btn-ghost', '.clay-chip'])
       expect(css).toContain(cls)
+  })
+  it('keeps the focus outline visible on the sunshine band in dark mode', () => {
+    expect(css).toMatch(/\.dark \.clay-band-sun \.clay-btn:focus-visible\s*\{\s*outline-color:\s*#3a2a12/)
   })
   it('turns clay motion off under reduced motion', () => {
     const i = css.indexOf('@media (prefers-reduced-motion: reduce)')
