@@ -10,17 +10,17 @@ import { SECTION_ACCENTS, SECTION_TITLES } from '../domain/sections'
 import type { QuestionTypeId } from '../domain/types'
 import { isTypeReady } from '../questions/registry'
 import { listAttempts } from '../storage/attempts'
+import { activeVoice } from '../audio/cloudVoice'
 import { loadSettings } from '../storage/settings'
 import { BackLink, DIFFICULTY, practicePath } from './PracticeRunner'
 
 /** Best score (%) per question id, from practice attempts saved in this browser. */
 const VOICE_PROMPT_KEY = 'fluent90.voicePromptDismissed'
 
-/** True when the module plays recordings and the Gemini voice is not ready (switch off or no key). */
+/** True when the module plays recordings and no AI voice is ready (none chosen, or no key for it). */
 function needsVoicePrompt(questions: object[]): boolean {
   if (!questions.some((q) => 'audio' in q)) return false
-  const s = loadSettings()
-  if (s.geminiVoice && s.geminiKey?.trim()) return false
+  if (activeVoice(loadSettings())) return false
   try {
     return sessionStorage.getItem(VOICE_PROMPT_KEY) !== '1'
   } catch {

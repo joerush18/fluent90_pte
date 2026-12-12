@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 
 type Props = { onSetUp: () => void; onDismiss: () => void }
 
-/** Modal offer to turn on the Gemini voice: focus starts on Set up, Tab stays inside, Esc dismisses. */
+/** Modal offer to turn on an AI voice: focus starts on Set up, Tab stays inside, Esc dismisses. */
 export default function GeminiVoicePrompt({ onSetUp, onDismiss }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const setUpRef = useRef<HTMLButtonElement>(null)
@@ -47,18 +47,18 @@ export default function GeminiVoicePrompt({ onSetUp, onDismiss }: Props) {
         className="clay w-full max-w-md p-6"
       >
         <h2 id="voice-prompt-title" className="text-lg font-semibold text-slate-900 dark:text-white">
-          Hear recordings with the Gemini voice?
+          Hear recordings with an AI voice?
         </h2>
         <p id="voice-prompt-body" className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          This module plays recordings. Your browser's voice can be silent or robotic. With a free Gemini API key,
-          Gemini reads each recording in a natural voice instead.
+          This module plays recordings. Your browser's voice can be silent or robotic. With a Gemini (free), OpenAI or
+          Groq API key, an AI reads each recording in a natural voice instead.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button type="button" onClick={onDismiss} className="clay-btn clay-btn-ghost">
             Use browser voice
           </button>
           <button ref={setUpRef} type="button" onClick={onSetUp} className="clay-btn clay-btn-primary">
-            Set up Gemini voice
+            Set up an AI voice
           </button>
         </div>
       </div>

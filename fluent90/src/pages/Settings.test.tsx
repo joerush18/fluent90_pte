@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadSettings } from '../storage/settings'
 import Settings from './Settings'
 
-vi.mock('../audio/geminiTts', () => ({ geminiSpeech: vi.fn() }))
-import { geminiSpeech } from '../audio/geminiTts'
+vi.mock('../audio/cloudVoice', async (orig) => ({ ...(await orig<typeof import('../audio/cloudVoice')>()), voiceClips: vi.fn() }))
+import { voiceClips } from '../audio/cloudVoice'
 
 afterEach(() => {
   localStorage.clear()
@@ -22,7 +22,7 @@ describe('Settings page', () => {
     expect(screen.getByText(/Keys stay in this browser only/)).toBeInTheDocument()
     expect(screen.getByText(/Recordings are not included/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('radio', { name: /Gemini/ }))
+    await user.click(screen.getByRole('radio', { name: /^Gemini(?! voice)/ }))
     const key = screen.getByLabelText('Gemini API key')
     expect(key).toHaveAttribute('type', 'password')
     expect(key).toHaveAttribute('autocomplete', 'off')
@@ -67,7 +67,7 @@ describe('Settings page', () => {
         <Settings />
       </StrictMode>,
     )
-    await user.click(screen.getByRole('radio', { name: /Groq/ }))
+    await user.click(screen.getByRole('radio', { name: /^Groq(?! voice)/ }))
     await user.type(screen.getByLabelText('Groq API key'), 'ab')
     const saves = set.mock.calls.filter(([k]) => k === 'fluent90.settings')
     expect(saves).toHaveLength(3)
@@ -76,35 +76,44 @@ describe('Settings page', () => {
   })
 
   describe('listening voice', () => {
-    it('turns on the Gemini voice and asks for a key when none is saved', async () => {
+    it('defaults to the browser voice; choosing OpenAI asks for an OpenAI key', async () => {
       const user = userEvent.setup()
       render(<Settings />)
-      const box = screen.getByRole('checkbox', { name: 'Use Gemini voice for listening audio' })
-      expect(box).not.toBeChecked()
-      await user.click(box)
-      expect(loadSettings().geminiVoice).toBe(true)
-      await user.type(screen.getByLabelText('Gemini API key'), 'voice-key')
-      expect(loadSettings().geminiKey).toBe('voice-key')
+      expect(screen.getByRole('radio', { name: /Browser voice/ })).toBeChecked()
+      await user.click(screen.getByRole('radio', { name: /^OpenAI voice/ }))
+      expect(loadSettings().voice).toBe('openai')
+      expect(screen.getByText(/shuts down on 6 January 2027/)).toBeInTheDocument()
+      await user.type(screen.getByLabelText('OpenAI API key'), 'voice-key')
+      expect(loadSettings().openaiKey).toBe('voice-key')
     })
 
-    it('plays a sample with Test voice and says whether it worked', async () => {
-      localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'none', geminiKey: 'k', geminiVoice: true }))
-      vi.mocked(geminiSpeech).mockResolvedValue(new Blob(['x'], { type: 'audio/wav' }))
+    it('reuses the scoring key field when the voice provider is also the scoring provider', async () => {
+      localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'groq', groqKey: 'g' }))
+      const user = userEvent.setup()
+      render(<Settings />)
+      await user.click(screen.getByRole('radio', { name: /^Groq voice/ }))
+      expect(screen.getAllByLabelText('Groq API key')).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Test voice' })).toBeEnabled()
+    })
+
+    it('plays a sample in the chosen voice and says whether it worked', async () => {
+      localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'none', groqKey: 'k', voice: 'groq' }))
+      vi.mocked(voiceClips).mockResolvedValue([new Blob(['x'], { type: 'audio/wav' })])
       URL.createObjectURL = vi.fn(() => 'blob:sample')
       URL.revokeObjectURL = vi.fn()
       const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
       const user = userEvent.setup()
       render(<Settings />)
       await user.click(screen.getByRole('button', { name: 'Test voice' }))
-      expect(geminiSpeech).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'k')
+      expect(voiceClips).toHaveBeenCalledWith('groq', { text: expect.any(String) }, 'k')
       expect(play).toHaveBeenCalled()
-      expect(await screen.findByText(/Gemini voice works/)).toBeInTheDocument()
+      expect(await screen.findByText(/Groq voice works/)).toBeInTheDocument()
     })
 
     it('shows the reason when the voice test fails', async () => {
-      localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'none', geminiKey: 'k', geminiVoice: true }))
+      localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'none', geminiKey: 'k', voice: 'gemini' }))
       const { AiError } = await import('../ai/providers/http')
-      vi.mocked(geminiSpeech).mockRejectedValue(new AiError('Gemini voice rejected the request — check your API key in Settings', 'auth'))
+      vi.mocked(voiceClips).mockRejectedValue(new AiError('Gemini voice rejected the request — check your API key in Settings', 'auth'))
       const user = userEvent.setup()
       render(<Settings />)
       await user.click(screen.getByRole('button', { name: 'Test voice' }))

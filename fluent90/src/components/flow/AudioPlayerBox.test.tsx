@@ -7,9 +7,9 @@ vi.mock('../../audio/tts', () => ({
   speakDialogue: vi.fn(() => new Promise<void>(() => {})),
   cancelSpeech: vi.fn(),
 }))
-vi.mock('../../audio/geminiTts', () => ({ geminiClips: vi.fn() }))
+vi.mock('../../audio/cloudVoice', async (orig) => ({ ...(await orig<typeof import('../../audio/cloudVoice')>()), voiceClips: vi.fn() }))
 vi.mock('../../storage/settings', () => ({ loadSettings: vi.fn(() => ({ provider: 'none', ollamaUrl: '' })) }))
-import { geminiClips } from '../../audio/geminiTts'
+import { voiceClips } from '../../audio/cloudVoice'
 import { loadSettings } from '../../storage/settings'
 import { speak, speakDialogue } from '../../audio/tts'
 import AudioPlayerBox from './AudioPlayerBox'
@@ -55,18 +55,18 @@ describe('AudioPlayerBox', () => {
 
   describe('with the Gemini voice on', () => {
     const geminiOn = () =>
-      vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '', geminiKey: 'k', geminiVoice: true })
+      vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '', geminiKey: 'k', voice: 'gemini' })
     afterEach(() => vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '' }))
 
     it('prepares the clip with Gemini, then plays it as a sound file instead of browser speech', async () => {
       geminiOn()
-      vi.mocked(geminiClips).mockResolvedValue([new Blob(['x'], { type: 'audio/wav' })])
+      vi.mocked(voiceClips).mockResolvedValue([new Blob(['x'], { type: 'audio/wav' })])
       URL.createObjectURL = vi.fn(() => 'blob:clip')
       URL.revokeObjectURL = vi.fn()
       const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
       render(<AudioPlayerBox text="A lecture." replayAllowed onEnded={() => {}} />)
       expect(screen.getByText('Preparing audio…')).toBeInTheDocument()
-      expect(geminiClips).toHaveBeenCalledWith({ text: 'A lecture.', turns: undefined }, 'k')
+      expect(voiceClips).toHaveBeenCalledWith('gemini', { text: 'A lecture.', turns: undefined }, 'k')
       await vi.waitFor(() => expect(play).toHaveBeenCalled())
       expect(screen.getByText('Playing…')).toBeInTheDocument()
       expect(speak).not.toHaveBeenCalled()
@@ -74,17 +74,24 @@ describe('AudioPlayerBox', () => {
 
     it('falls back to the browser voice and says why when Gemini fails', async () => {
       geminiOn()
-      vi.mocked(geminiClips).mockRejectedValue(new Error('Gemini voice rate limit reached — wait a minute and try again'))
+      vi.mocked(voiceClips).mockRejectedValue(new Error('Gemini voice rate limit reached — wait a minute and try again'))
       render(<AudioPlayerBox text="A lecture." replayAllowed onEnded={() => {}} />)
       expect(await screen.findByText(/rate limit reached/)).toBeInTheDocument()
       expect(screen.getByText(/Using the browser voice/)).toBeInTheDocument()
       expect(speak).toHaveBeenCalledTimes(1)
     })
 
-    it('uses browser speech when the switch is on but no key is saved', () => {
-      vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '', geminiVoice: true })
+    it('uses the chosen provider\'s voice and key (Groq here)', () => {
+      vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '', voice: 'groq', groqKey: 'g', geminiKey: 'k' })
+      vi.mocked(voiceClips).mockReturnValue(new Promise(() => {}))
       render(<AudioPlayerBox text="A lecture." replayAllowed onEnded={() => {}} />)
-      expect(geminiClips).not.toHaveBeenCalled()
+      expect(voiceClips).toHaveBeenCalledWith('groq', { text: 'A lecture.', turns: undefined }, 'g')
+    })
+
+    it('uses browser speech when the switch is on but no key is saved', () => {
+      vi.mocked(loadSettings).mockReturnValue({ provider: 'none', ollamaUrl: '', voice: 'gemini' })
+      render(<AudioPlayerBox text="A lecture." replayAllowed onEnded={() => {}} />)
+      expect(voiceClips).not.toHaveBeenCalled()
       expect(speak).toHaveBeenCalledTimes(1)
     })
   })
