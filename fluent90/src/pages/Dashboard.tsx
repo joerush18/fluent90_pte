@@ -89,7 +89,7 @@ function Skeleton() {
         ))}
       </div>
       <div className={`${bar} h-80`} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <div className={`${bar} h-64`} />
         <div className={`${bar} h-64`} />
       </div>
@@ -195,7 +195,7 @@ function Ready({ data, now }: { data: Data; now: number }) {
         <TrendTable points={data.trend} />
       </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Section title="Weakest question types" aside={<p className="text-xs text-slate-400 dark:text-slate-500">Average score, 2+ attempts</p>}>
           {data.weakest.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">

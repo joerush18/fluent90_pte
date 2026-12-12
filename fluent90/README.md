@@ -5,7 +5,7 @@ tests with a score report, and tracks your progress. No account and no backend: 
 
 **Live:** `https://<your-vercel-url>` <!-- replace after `npx vercel --prod` -->
 
-![Fluent90 home page](docs/screenshot-home.png)
+![Fluent90 landing page](docs/screenshot-landing.jpg)
 
 <details>
 <summary>Dashboard (with demo data)</summary>
@@ -13,6 +13,17 @@ tests with a score report, and tracks your progress. No account and no backend: 
 ![Fluent90 dashboard](docs/screenshot-dashboard.png)
 
 </details>
+
+<details>
+<summary>On a phone</summary>
+
+![Fluent90 landing page on a phone](docs/screenshot-landing-mobile.jpg)
+
+</details>
+
+**Design:** "Sunny Playground" claymorphism: cream and cocoa with coral, sunshine, sky and leaf accents, Fredoka and
+Nunito fonts (bundled, no font requests), soft clay cards and buttons. Text meets 4.5:1 contrast (checked by a test), and
+motion is turned off when your device asks for reduced motion. The mock exam stays deliberately flat, like the real test.
 
 > Not affiliated with Pearson. All practice content is original.
 

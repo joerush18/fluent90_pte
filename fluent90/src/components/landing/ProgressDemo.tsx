@@ -27,7 +27,7 @@ function Ring({ value }: { value: number }) {
   return (
     <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`Overall estimate ${value} of 90`}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="60" cy="60" r={r} strokeWidth="12" className="fill-none stroke-slate-100 dark:stroke-slate-800" />
+        <circle cx="60" cy="60" r={r} strokeWidth="12" className="fill-none stroke-slate-200 dark:stroke-slate-800" />
         <circle
           cx="60"
           cy="60"
