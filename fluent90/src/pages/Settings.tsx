@@ -3,8 +3,8 @@ import { AiError, DEFAULT_MODELS, PROVIDER_LABELS, getProvider } from '../ai/pro
 import Button from '../components/ui/Button'
 import type { ProviderId } from '../domain/types'
 import { exportBackup, importBackup } from '../storage/backup'
-import { geminiSpeech } from '../audio/geminiTts'
-import { DEFAULT_OLLAMA_URL, PROVIDER_IDS, loadSettings, saveSettings, type Settings as SettingsT } from '../storage/settings'
+import { voiceClips, VOICES, type VoiceId } from '../audio/cloudVoice'
+import { VOICE_CHOICES, DEFAULT_OLLAMA_URL, PROVIDER_IDS, loadSettings, saveSettings, type Settings as SettingsT } from '../storage/settings'
 
 const inputCls =
   'block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ' +
@@ -85,6 +85,22 @@ function StatusLine({ status }: { status: Status }) {
   )
 }
 
+const VOICE_LABELS: Record<(typeof VOICE_CHOICES)[number], { name: string; hint: string }> = {
+  browser: { name: 'Browser voice', hint: 'Free and offline, but can be silent or robotic in some browsers.' },
+  gemini: { name: 'Gemini voice', hint: 'Free key from Google AI Studio. Natural voice; free daily limit.' },
+  openai: {
+    name: 'OpenAI voice',
+    hint: 'Paid key. Under about $1 to read every recording once. OpenAI says this voice model shuts down on 6 January 2027.',
+  },
+  groq: { name: 'Groq voice', hint: 'Key from console.groq.com. About $1 to read every recording once; reads in short pieces.' },
+}
+
+const VOICE_KEYS = {
+  gemini: { field: 'geminiKey', label: 'Gemini API key', hint: 'Create a free key at aistudio.google.com → Get API key.' },
+  openai: { field: 'openaiKey', label: 'OpenAI API key', hint: 'Create a key at platform.openai.com → API keys.' },
+  groq: { field: 'groqKey', label: 'Groq API key', hint: 'Create a key at console.groq.com → API Keys.' },
+} as const
+
 const today = () => {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
@@ -131,15 +147,19 @@ export default function Settings() {
     }
   }
 
+  const voiceKeyField = s.voice && s.voice !== 'browser' ? VOICE_KEYS[s.voice] : undefined
+  const voiceKey = voiceKeyField ? s[voiceKeyField.field] : undefined
+
   async function testVoice() {
     setVoiceStatus({ kind: 'busy', text: 'Making a sample…' })
     try {
-      const blob = await geminiSpeech('This is the Gemini voice for your listening practice.', 'Kore', s.geminiKey ?? '')
+      const id = s.voice as VoiceId
+      const [blob] = await voiceClips(id, { text: 'This is the voice for your listening practice.' }, voiceKey ?? '')
       const url = URL.createObjectURL(blob)
       const audio = new Audio(url)
       audio.onended = () => URL.revokeObjectURL(url)
       await audio.play()
-      setVoiceStatus({ kind: 'ok', text: 'Gemini voice works. Listening questions will use it.' })
+      setVoiceStatus({ kind: 'ok', text: `${VOICES[id].label} voice works. Listening questions will use it.` })
     } catch (e) {
       // AiError messages never contain the key; other errors get a generic text.
       setVoiceStatus({ kind: 'error', text: `Voice test failed: ${e instanceof AiError ? e.message : 'the sample could not be played'}.` })
@@ -357,30 +377,39 @@ export default function Settings() {
 
       <Card title="Listening voice">
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Listening recordings use your browser's voice. If you cannot hear it, switch on the Gemini voice: Gemini reads
-          each recording once with your free Gemini key, and the clip is kept in this browser for next time. Only the
-          recording's script is sent to Google.
+          Listening recordings use your browser's voice. If you cannot hear it, choose an AI voice: it reads each
+          recording once with your key, and the clip is kept in this browser for next time. Only the recording's script
+          is sent to that provider.
         </p>
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-slate-800 dark:text-slate-100">
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-indigo-600"
-            checked={!!s.geminiVoice}
-            onChange={(e) => {
-              update({ geminiVoice: e.target.checked })
-              setVoiceStatus(null)
-            }}
-          />
-          Use Gemini voice for listening audio
-        </label>
-        {s.geminiVoice && s.provider !== 'gemini' && (
-          <Field label="Gemini API key" hint="Create a free key at aistudio.google.com → Get API key.">
-            {(id) => <KeyInput id={id} value={s.geminiKey ?? ''} onChange={(v) => update({ geminiKey: v })} />}
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Who reads the recordings</legend>
+          {VOICE_CHOICES.map((v) => (
+            <label key={v} className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="radio"
+                name="voice"
+                className="mt-1 h-4 w-4 accent-indigo-600"
+                checked={(s.voice ?? 'browser') === v}
+                onChange={() => {
+                  update({ voice: v })
+                  setVoiceStatus(null)
+                }}
+              />
+              <span>
+                <span className="block font-medium text-slate-800 dark:text-slate-100">{VOICE_LABELS[v].name}</span>
+                <span className="block text-slate-500 dark:text-slate-400">{VOICE_LABELS[v].hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {voiceKeyField && s.provider !== s.voice && (
+          <Field label={voiceKeyField.label} hint={voiceKeyField.hint}>
+            {(id) => <KeyInput id={id} value={voiceKey ?? ''} onChange={(v) => update({ [voiceKeyField.field]: v })} />}
           </Field>
         )}
-        {s.geminiVoice && (
+        {voiceKeyField && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => void testVoice()} disabled={!s.geminiKey?.trim() || voiceStatus?.kind === 'busy'}>
+            <Button onClick={() => void testVoice()} disabled={!voiceKey?.trim() || voiceStatus?.kind === 'busy'}>
               Test voice
             </Button>
           </div>

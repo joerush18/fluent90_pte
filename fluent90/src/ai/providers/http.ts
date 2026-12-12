@@ -42,6 +42,20 @@ export type RequestOptions = {
 
 /** fetch → parsed JSON, aborted after AI_TIMEOUT_MS (including reading the body). */
 export async function requestJson(url: string, init: RequestInit, opts: RequestOptions): Promise<unknown> {
+  const text = await request(url, init, opts, (res) => res.text())
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new AiError(`${opts.service} sent a response that is not JSON`, 'invalid')
+  }
+}
+
+/** fetch → the response body as a Blob (e.g. audio), with the same timeout and error messages as requestJson. */
+export function requestBlob(url: string, init: RequestInit, opts: RequestOptions): Promise<Blob> {
+  return request(url, init, opts, (res) => res.blob())
+}
+
+async function request<T>(url: string, init: RequestInit, opts: RequestOptions, read: (res: Response) => Promise<T>): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS)
   const { service } = opts
@@ -65,16 +79,10 @@ export async function requestJson(url: string, init: RequestInit, opts: RequestO
         throw new AiError(`${service} rejected the request — check your API key in Settings`, 'auth')
       throw new AiError(`${service} returned HTTP ${res.status}`, 'http')
     }
-    let text: string
     try {
-      text = await res.text()
+      return await read(res)
     } catch (e) {
       throw fetchError(e, controller.signal.aborted, opts)
-    }
-    try {
-      return JSON.parse(text) as unknown
-    } catch {
-      throw new AiError(`${service} sent a response that is not JSON`, 'invalid')
     }
   } finally {
     clearTimeout(timer)

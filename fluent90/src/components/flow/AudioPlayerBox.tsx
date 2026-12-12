@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { geminiClips } from '../../audio/geminiTts'
+import { activeVoice, voiceClips, VOICES } from '../../audio/cloudVoice'
 import { cancelSpeech, speak, speakDialogue } from '../../audio/tts'
 import { loadSettings } from '../../storage/settings'
 
@@ -79,12 +79,11 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
       if (turns && turns.length > 0) return speakDialogue(turns, ctl.signal)
       return text ? speak(text, { signal: ctl.signal }) : Promise.resolve()
     }
-    const settings = loadSettings()
-    const key = settings.geminiKey?.trim()
-    if (!src && settings.geminiVoice && key && (text || turns?.length)) {
+    const ai = activeVoice(loadSettings())
+    if (!src && ai && (text || turns?.length)) {
       setPreparing(true)
       setPlaying(false)
-      void geminiClips({ text, turns }, key)
+      void voiceClips(ai.id, { text, turns }, ai.key)
         .then(
           (clips) => {
             if (id !== runId.current) return
@@ -96,7 +95,7 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
             if (id !== runId.current) return
             setPreparing(false)
             setPlaying(true)
-            setNotice(`${e instanceof Error ? e.message : 'Gemini voice failed'}. Using the browser voice.`)
+            setNotice(`${e instanceof Error ? e.message : `${VOICES[ai.id].label} voice failed`}. Using the browser voice.`)
             return speakInBrowser()
           },
         )

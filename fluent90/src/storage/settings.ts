@@ -1,5 +1,8 @@
 import type { ProviderId } from '../domain/types'
 
+export type VoiceChoice = 'browser' | 'gemini' | 'openai' | 'groq'
+export const VOICE_CHOICES: readonly VoiceChoice[] = ['browser', 'gemini', 'openai', 'groq']
+
 export type Settings = {
   provider: ProviderId
   geminiKey?: string
@@ -12,8 +15,8 @@ export type Settings = {
   openaiModel?: string
   anthropicKey?: string
   anthropicModel?: string
-  /** Speak listening recordings with Gemini (needs geminiKey) instead of browser speech. */
-  geminiVoice?: boolean
+  /** Who reads listening recordings: the browser, or an AI voice using that provider's key. */
+  voice?: VoiceChoice
 }
 
 const KEY = 'fluent90.settings'
@@ -36,7 +39,8 @@ export function loadSettings(): Settings {
       s.provider = o.provider as ProviderId
     }
     if (typeof o.ollamaUrl === 'string' && o.ollamaUrl.trim()) s.ollamaUrl = o.ollamaUrl
-    if (typeof o.geminiVoice === 'boolean') s.geminiVoice = o.geminiVoice
+    if (typeof o.voice === 'string' && (VOICE_CHOICES as readonly string[]).includes(o.voice)) s.voice = o.voice as VoiceChoice
+    else if (o.geminiVoice === true) s.voice = 'gemini' // the earlier on/off Gemini switch
     for (const k of OPTIONAL_STRINGS) {
       const v = o[k]
       if (typeof v === 'string') s[k] = v

@@ -1,4 +1,4 @@
-import { GEMINI_TTS_MODEL, cachedSpeech, geminiClips, geminiSpeech, pcmToWav, voiceFor } from './geminiTts'
+import { GEMINI_TTS_MODEL, geminiSpeech, pcmToWav, voiceFor } from './geminiTts'
 
 const b64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes))
 
@@ -84,49 +84,3 @@ describe('voiceFor', () => {
   })
 })
 
-const audioReply = () =>
-  okJson({ steps: [{ type: 'model_output', content: [{ type: 'audio', data: b64([82, 73, 70, 70]) }] }] })
-
-describe('cachedSpeech', () => {
-  afterEach(() => Reflect.deleteProperty(globalThis, 'caches'))
-
-  it('makes each clip once and then plays it from the browser cache', async () => {
-    const saved = new Map<string, Response>()
-    Object.defineProperty(globalThis, 'caches', {
-      configurable: true,
-      value: {
-        open: async () => ({
-          match: async (k: string) => saved.get(k)?.clone(),
-          put: async (k: string, r: Response) => void saved.set(k, r),
-        }),
-      },
-    })
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => audioReply())
-    await cachedSpeech('Same text.', 'Kore', 'k')
-    const again = await cachedSpeech('Same text.', 'Kore', 'k')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(again.size).toBe(4)
-    await cachedSpeech('Other text.', 'Kore', 'k')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('still works where the browser has no cache storage', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => audioReply())
-    expect((await cachedSpeech('Hi.', 'Kore', 'k')).size).toBe(4)
-  })
-})
-
-describe('geminiClips', () => {
-  it('makes one clip per discussion turn, in each speaker\'s voice', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => audioReply())
-    const clips = await geminiClips({ turns: [{ speaker: 0, text: 'A.' }, { speaker: 1, text: 'B.' }, { speaker: 0, text: 'C.' }] }, 'k')
-    expect(clips).toHaveLength(3)
-    const voices = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).generation_config.speech_config[0].voice)
-    expect(voices).toEqual([voiceFor(0), voiceFor(1), voiceFor(0)])
-  })
-
-  it('makes a single narrator clip for a script', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => audioReply())
-    expect(await geminiClips({ text: 'A lecture.' }, 'k')).toHaveLength(1)
-  })
-})

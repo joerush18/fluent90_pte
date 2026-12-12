@@ -52,9 +52,10 @@ device asks for reduced motion. The mock exam stays deliberately flat, like the 
   question types (each links to its practice page), recent attempts and a daily streak.
 - **Listening audio:** recordings are read by the browser's speech voice. If a page opens without a click
   first, a Play button appears, because browsers block speech until then. If the browser voice is silent,
-  Settings → Listening voice switches to Gemini's voice (`gemini-3.8-flash-lite-tts`) using your own free Gemini
-  key. Each clip is made once and kept in the browser's Cache Storage. Only the script is sent to Google, and the
-  browser voice takes over if Gemini fails.
+  Settings → Listening voice switches to an AI voice using your own key: Gemini (`gemini-3.8-flash-lite-tts`,
+  free key), OpenAI (`gpt-4o-mini-tts`) or Groq (`canopylabs/orpheus-v1-english`, which reads at most 200
+  characters a request, so recordings are split at sentences). Each clip is made once and kept in the browser's
+  Cache Storage. Only the script is sent to that provider, and the browser voice takes over if it fails.
 - **Answer review:** the answer key for objective types, and a model answer, transcript and recording playback for
   speaking and writing.
 - **Accessible:** keyboard support on every question (including Re-order Paragraphs: Alt + ↑/↓), visible focus rings,
@@ -136,7 +137,7 @@ There is no server. API keys stay in your browser and go only to the provider yo
 header, never in the URL). Writing, reading and listening answers stay in the browser. Speaking answers are transcribed by the browser's
 speech service; in Chrome that means Google's servers (Chrome or Edge recommended). With an AI provider, your answers
 go to that provider. Ollama stays local only when its URL is localhost. Listening audio uses the browser's
-text-to-speech, or, if you turn on the Gemini voice, Google's (only the recording's script is sent).
+text-to-speech, or the AI voice you choose (only the recording's script is sent to that provider).
 
 ### AI scoring: what each question costs
 
@@ -166,7 +167,7 @@ OpenAI gpt-6-luna $0.10 / $0.50; Claude Opus 5.5 $4 / $20, Sonnet 5.5 $2 / $10, 
 Transcription: OpenAI gpt-transcribe $0.0045 a minute; Groq whisper-large-v3-turbo $0.04 an hour. From each
 provider's pricing page, checked 12 December 2026, in US dollars.
 
-### Gemini voice: what it costs
+### AI voice: what it costs
 
 Each clip is made once and then kept in the browser, so the cost below is roughly a one-off for the whole question
 bank: 80 recordings, about 8,200 words, about 55 minutes of speech. Google counts audio output at 25 tokens per
@@ -186,10 +187,17 @@ limits for voice models. Lite models are usually the fastest; Google does not pu
 Prices come from Google's pricing page (aistudio.google.com/docs/pricing), checked 12 December 2026, in US dollars.
 They can change.
 
-Only a Gemini key makes the voice; the other providers' keys are used for scoring alone. For comparison, reading the
-whole bank (about 46,000 characters) with other services would cost about $1.01 on Groq's
-`canopylabs/orpheus-v1-english` ($22 per 1M characters, a preview model) or about $0.69 on OpenAI's `tts-1`
-($15 per 1M characters). Anthropic has no text-to-speech, and neither does Ollama's API: its chat endpoint
+OpenAI and Groq voices (the bank is about 46,000 characters):
+
+| Voice | Free tier | Price | Whole bank, paid |
+|---|---|---|---|
+| Groq `canopylabs/orpheus-v1-english` | Not published | $22 per 1M characters (preview model) | about $1.01 |
+| OpenAI `gpt-4o-mini-tts` | No | $12 per 1M audio tokens + $0.60 per 1M text tokens | under about $1 |
+
+OpenAI does not say how many audio tokens a second of speech uses, so its figure is an estimate. OpenAI's page says
+`gpt-4o-mini-tts` shuts down on 6 January 2027 and names no replacement for this kind of request; after that date the
+OpenAI voice will fail and the app will fall back to the browser voice. Groq reads 200 characters per request, so a
+long lecture takes about 20 requests the first time. Anthropic has no text-to-speech, and neither does Ollama's API: its chat endpoint
 returns text only and has no transcription endpoint, so with Ollama, speaking is scored from the browser's transcript.
 
 ## Run it locally

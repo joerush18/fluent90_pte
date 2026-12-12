@@ -84,11 +84,13 @@ describe('storage', () => {
     localStorage.removeItem('fluent90.settings')
   })
 
-  it('loadSettings keeps the Gemini voice switch only when it is a boolean', () => {
+  it('loadSettings keeps a known voice choice and upgrades the old Gemini switch', () => {
+    localStorage.setItem('fluent90.settings', JSON.stringify({ voice: 'groq' }))
+    expect(loadSettings().voice).toBe('groq')
+    localStorage.setItem('fluent90.settings', JSON.stringify({ voice: 'siri' }))
+    expect(loadSettings().voice).toBeUndefined()
     localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: true }))
-    expect(loadSettings().geminiVoice).toBe(true)
-    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: 'yes' }))
-    expect(loadSettings().geminiVoice).toBeUndefined()
+    expect(loadSettings().voice).toBe('gemini')
     localStorage.removeItem('fluent90.settings')
   })
 

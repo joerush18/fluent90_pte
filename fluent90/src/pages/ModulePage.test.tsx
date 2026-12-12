@@ -91,9 +91,9 @@ describe('Gemini voice popup', () => {
   it('asks to set up the Gemini voice when a module with recordings opens without it', async () => {
     const user = userEvent.setup()
     at('/practice/write-from-dictation')
-    const dialog = screen.getByRole('dialog', { name: 'Hear recordings with the Gemini voice?' })
-    expect(within(dialog).getByRole('button', { name: 'Set up Gemini voice' })).toHaveFocus()
-    await user.click(within(dialog).getByRole('button', { name: 'Set up Gemini voice' }))
+    const dialog = screen.getByRole('dialog', { name: 'Hear recordings with an AI voice?' })
+    expect(within(dialog).getByRole('button', { name: 'Set up an AI voice' })).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Set up an AI voice' }))
     expect(screen.getByTestId('path')).toHaveTextContent('/settings')
   })
 
@@ -111,7 +111,7 @@ describe('Gemini voice popup', () => {
     const { unmount } = at('/practice/read-aloud')
     expect(screen.queryByRole('dialog')).toBeNull()
     unmount()
-    localStorage.setItem('fluent90.settings', JSON.stringify({ geminiVoice: true, geminiKey: 'k' }))
+    localStorage.setItem('fluent90.settings', JSON.stringify({ voice: 'openai', openaiKey: 'k' }))
     at('/practice/write-from-dictation')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
