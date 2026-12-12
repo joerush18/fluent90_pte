@@ -63,11 +63,11 @@ export default function AudioPlayerBox({ src, text, turns, replayAllowed, onEnde
   }, [play, contentKey])
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm font-medium text-slate-700">{playing ? 'Playing…' : finished ? 'Audio finished' : 'Audio'}</p>
+    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
+      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{playing ? 'Playing…' : finished ? 'Audio finished' : 'Audio'}</p>
       {src && <audio ref={audioRef} src={src} onEnded={() => finish(runId.current)} />}
       {replayAllowed && finished && (
-        <button type="button" onClick={play} className="mt-2 rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">
+        <button type="button" onClick={play} className="mt-2 rounded-md border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
           Replay
         </button>
       )}

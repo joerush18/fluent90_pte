@@ -6,6 +6,7 @@ import PracticeRunner from './pages/PracticeRunner'
 import MockHome from './pages/MockHome'
 import MockExam from './pages/MockExam'
 import Dashboard from './pages/Dashboard'
+import NotFound from './pages/NotFound'
 import Settings from './pages/Settings'
 
 export default function AppRoutes() {
@@ -18,6 +19,7 @@ export default function AppRoutes() {
         <Route path="/mock" element={<MockHome />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="/mock/:sessionId" element={<MockExam />} />
     </Routes>
