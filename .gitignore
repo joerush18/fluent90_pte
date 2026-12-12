@@ -1,3 +1,7 @@
 .superpowers/
 node_modules/
 .DS_Store
+.claude/
+.env*
+apeuni-findings.md
+api_paths.txt

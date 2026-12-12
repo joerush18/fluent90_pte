@@ -1,0 +1,174 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Chart series, fixed order (validated for colour-vision deficiency on both surfaces). */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --chart-grid: #e2e8f0;
+  --chart-axis: #64748b;
+  --chart-surface: #ffffff;
+  --chart-text: #2d3748;
+}
+.dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --chart-grid: #2d3748;
+  --chart-axis: #a0aec0;
+  --chart-surface: #1a202c;
+  --chart-text: #f1f5f9;
+}
+
+body {
+  @apply bg-white font-sans text-base leading-normal text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+
+h1,
+h2,
+h3 {
+  @apply font-display;
+}
+
+/* Outlined clay kit (Ocean & Mint): thick ink outlines, hard offset shadows. */
+@layer components {
+  .clay {
+    border-radius: 24px;
+    border: 3px solid #2d3748;
+    background-color: #ffffff;
+    box-shadow:
+      6px 6px 0 #2d3748,
+      inset 0 -4px 0 rgba(0, 0, 0, 0.08);
+    transition:
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+  .clay-sm {
+    border-radius: 16px;
+    border: 3px solid #2d3748;
+    background-color: #ffffff;
+    box-shadow: 4px 4px 0 #2d3748;
+  }
+  .clay-inset {
+    border-radius: 999px;
+    border: 2px solid #2d3748;
+    background-color: #ffffff;
+  }
+  .clay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 2px solid #2d3748;
+    padding: 0.125rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #2d3748;
+    background-color: #ffffff;
+  }
+  .clay-btn {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 16px;
+    border: 3px solid #2d3748;
+    padding: 0 1.375rem;
+    font-weight: 800;
+    color: #2d3748;
+    background-color: #ffffff;
+    box-shadow: 4px 4px 0 #2d3748;
+    cursor: pointer;
+    transition:
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+  .clay-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #2d3748;
+  }
+  .clay-btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 #2d3748;
+  }
+  .clay-btn:focus-visible {
+    outline: 3px solid #2d3748;
+    outline-offset: 4px;
+  }
+  .clay-btn-primary {
+    background-color: #2563eb;
+    color: #ffffff;
+  }
+  .clay-btn-primary:hover {
+    background-color: #1d4ed8;
+  }
+  .clay-btn-ghost {
+    background-color: #ffffff;
+  }
+  .clay-btn-mint {
+    background-color: #a7f3d0;
+  }
+  .clay-band {
+    background-color: #bfdbfe;
+  }
+
+  /* Dark mode: light outlines keep edges visible; shadows go near-black. */
+  .dark .clay,
+  .dark .clay-sm {
+    border-color: #a0aec0;
+    background-color: #1a202c;
+  }
+  .dark .clay {
+    box-shadow:
+      6px 6px 0 #0b0f19,
+      inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+  }
+  .dark .clay-sm {
+    box-shadow: 4px 4px 0 #0b0f19;
+  }
+  .dark .clay-inset {
+    border-color: #a0aec0;
+    background-color: #1a202c;
+  }
+  .dark .clay-chip {
+    border-color: #a0aec0;
+    background-color: #2d3748;
+    color: #f1f5f9;
+  }
+  .dark .clay-btn {
+    border-color: #a0aec0;
+    box-shadow: 4px 4px 0 #0b0f19;
+  }
+  .dark .clay-btn:hover {
+    box-shadow: 6px 6px 0 #0b0f19;
+  }
+  .dark .clay-btn:active {
+    box-shadow: 1px 1px 0 #0b0f19;
+  }
+  .dark .clay-btn-ghost {
+    background-color: #2d3748;
+    color: #f1f5f9;
+  }
+  .dark .clay-btn:focus-visible {
+    outline-color: #a0aec0;
+  }
+  .dark .clay-band {
+    background-color: #1e3a5f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay,
+  .clay-btn,
+  .clay-btn:hover,
+  .clay-btn:active {
+    transition: none;
+    transform: none;
+  }
+}
