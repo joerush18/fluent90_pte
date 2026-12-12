@@ -86,6 +86,7 @@ describe('App shell', () => {
     const scrollTo = vi.fn()
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo
     at('/settings')
+    const focus = vi.spyOn(document.getElementById('main')!, 'focus')
     expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull()
     Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
     act(() => {
@@ -93,6 +94,9 @@ describe('App shell', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Back to top' }))
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    // Chrome cancels a smooth scroll when focus moves afterwards, so focus must come first.
+    expect(focus.mock.invocationCallOrder[0]).toBeLessThan(scrollTo.mock.invocationCallOrder[0])
+    focus.mockRestore()
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   })
 

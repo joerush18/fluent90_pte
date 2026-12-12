@@ -14,8 +14,9 @@ export default function BackToTop() {
 
   function up() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+    // Focus first: in Chrome, moving focus cancels a smooth scroll already under way.
     document.getElementById('main')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
   }
 
   return (
