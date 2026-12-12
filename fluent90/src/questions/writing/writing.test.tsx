@@ -139,3 +139,61 @@ describe('Writing screens', () => {
     expect(within(screen.getByRole('table')).getByText('Spelling')).toBeInTheDocument()
   })
 })
+
+describe('Writing with an AI provider', () => {
+  const geminiReply = (scores: Record<string, number>) =>
+    new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    criteria: Object.entries(scores).map(([key, score]) => ({ key, score, feedback: `AI on ${key}` })),
+                    overallFeedback: 'A clear, accurate summary.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200 },
+    )
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows "Scored by Gemini" and the examiner feedback', async () => {
+    localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'gemini', geminiKey: 'k' }))
+    vi.stubGlobal('fetch', vi.fn(async () => geminiReply({ content: 3, form: 1, grammar: 2, vocabulary: 2 })))
+    const user = userEvent.setup()
+    const q = summarizeWrittenText[0]
+    runner(`/practice/summarize-written-text?q=${q.id}`)
+    fireEvent.change(box(), { target: { value: q.modelAnswer } })
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(await screen.findByText('8 / 9')).toBeInTheDocument()
+    expect(screen.getByText('Scored by Gemini')).toBeInTheDocument()
+    expect(screen.getByText('A clear, accurate summary.')).toBeInTheDocument()
+    expect(screen.getByText('AI on content')).toBeInTheDocument()
+    await waitFor(async () => expect(await listAttempts()).toHaveLength(1))
+  })
+
+  it('does not save the attempt if the user leaves while AI scoring is in flight', async () => {
+    localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'gemini', geminiKey: 'k' }))
+    let release: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((res) => (release = res))))
+    const user = userEvent.setup()
+    const q = summarizeWrittenText[0]
+    const { unmount } = runner(`/practice/summarize-written-text?q=${q.id}`)
+    fireEvent.change(box(), { target: { value: q.modelAnswer } })
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    unmount()
+    await act(async () => {
+      release(geminiReply({ content: 3, form: 1, grammar: 2, vocabulary: 2 }))
+      await new Promise((r) => setTimeout(r, 50))
+    })
+    expect(await listAttempts()).toHaveLength(0)
+  })
+})

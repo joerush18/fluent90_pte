@@ -7,7 +7,7 @@ const PROVIDER_NAMES: Record<ProviderId, string> = { none: 'None', ollama: 'Olla
 export function methodLabel(method: ScoreResult['method'], provider: ProviderId): string {
   if (method === 'exact') return 'Exact'
   if (method === 'basic') return 'Basic scoring'
-  return `AI · ${PROVIDER_NAMES[provider]}`
+  return `Scored by ${PROVIDER_NAMES[provider]}`
 }
 
 const pct = (score: number, max: number) => (max > 0 ? Math.round((score / max) * 100) : 0)
@@ -150,6 +150,12 @@ export default function ResultPanel({ question, response, result, provider, acti
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             {result.notice}
           </p>
+        )}
+
+        {result.feedback && (
+          <Section title="Examiner feedback">
+            <p className="text-[15px] leading-7 text-slate-700 dark:text-slate-200">{result.feedback}</p>
+          </Section>
         )}
 
         <Section title="Breakdown">

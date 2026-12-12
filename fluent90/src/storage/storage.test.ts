@@ -73,6 +73,17 @@ describe('storage', () => {
     expect(loadSettings().provider).toBe('none')
   })
 
+  it('loadSettings drops fields of the wrong type back to defaults', () => {
+    localStorage.setItem(
+      'fluent90.settings',
+      JSON.stringify({ provider: 'openai', geminiKey: 42, groqKey: 'gk', ollamaUrl: null, geminiModel: ['x'], ollamaModel: 'm' }),
+    )
+    expect(loadSettings()).toEqual({ provider: 'none', groqKey: 'gk', ollamaUrl: 'http://localhost:11434', ollamaModel: 'm' })
+    localStorage.setItem('fluent90.settings', JSON.stringify({ provider: 'groq' }))
+    expect(loadSettings().provider).toBe('groq')
+    localStorage.removeItem('fluent90.settings')
+  })
+
   it('import rejects malformed records without writing anything', async () => {
     await saveAttempt(mk('a', 'x', 1))
     const bad = { version: 1, attempts: [mk('b', 'x', 2), null], mockSessions: [] }

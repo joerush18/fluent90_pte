@@ -129,6 +129,14 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
   const [error, setError] = useState<string | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
+  // AI scoring can take a while; if the user leaves meanwhile, the abandoned attempt is not saved.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!outcome) return
@@ -143,7 +151,8 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
     setError(null)
     const settings = loadSettings()
     try {
-      const result = await scoreAttempt(question, response, settings)
+      const result = await scoreAttempt(question, response, settings, { audio: recording })
+      if (!mounted.current) return
       setOutcome({ response, result, provider: settings.provider, recording })
       const attempt: Attempt = {
         id: crypto.randomUUID(),
@@ -163,9 +172,10 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
         setSaveFailed(true)
       }
     } catch (e) {
+      if (!mounted.current) return
       setError(e instanceof Error ? e.message : 'Scoring failed. Please try again.')
     } finally {
-      setBusy(false)
+      if (mounted.current) setBusy(false)
     }
   }
 
@@ -188,7 +198,7 @@ function QuestionStage({ question, onNext }: { question: Question; onNext: () =>
 
       {busy && (
         <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
-          Scoring…
+          {loadSettings().provider === 'none' ? 'Scoring…' : 'Scoring with AI… this can take up to a minute.'}
         </p>
       )}
       {error && (

@@ -175,6 +175,11 @@ export function misspelledWords(text: string, dictionary: ReadonlySet<string>, e
   return out
 }
 
+/** The criteria (key, label, maximum) for a writing type, shared by the basic and AI scorers. */
+export function writingCriteria(type: WritingQuestion['type']): { key: Key; label: string; max: number }[] {
+  return RUBRIC[type].map(([key, max]) => ({ key, label: LABELS[key], max }))
+}
+
 function formScore(type: WritingQuestion['type'], words: number, sentences: number): number {
   switch (type) {
     case 'summarize-written-text':
@@ -185,6 +190,17 @@ function formScore(type: WritingQuestion['type'], words: number, sentences: numb
     case 'summarize-spoken-text':
       if (words >= 50 && words <= 70) return 2
       return (words >= 40 && words <= 49) || (words >= 71 && words <= 100) ? 1 : 0
+  }
+}
+
+/** Deterministic form score and its feedback, used by the AI scorer to override the model's form judgement. */
+export function writingForm(type: WritingQuestion['type'], text: string): { score: number; feedback: string } {
+  const body = clean(typeof text === 'string' ? text : '').trim()
+  const words = countWords(body)
+  const sentences = splitSentences(body).length
+  return {
+    score: formScore(type, words, sentences),
+    feedback: `${words} word${words === 1 ? '' : 's'}${type === 'summarize-written-text' ? `, ${sentences} sentence${sentences === 1 ? '' : 's'}` : ''}. Target: ${FORM_TARGET[type]}.`,
   }
 }
 
@@ -221,11 +237,8 @@ export function scoreWritingBasic(q: WritingQuestion, text: string, dictionary?:
   const maxOf = (k: Key) => rubric.find(([key]) => key === k)?.[1] ?? 0
 
   // Form
-  const form = formScore(q.type, words, sentences.length)
-  scores.form = {
-    score: form,
-    feedback: `${words} word${words === 1 ? '' : 's'}${q.type === 'summarize-written-text' ? `, ${sentences.length} sentence${sentences.length === 1 ? '' : 's'}` : ''}. Target: ${FORM_TARGET[q.type]}.`,
-  }
+  scores.form = writingForm(q.type, body)
+  const form = scores.form.score
 
   // Content
   const { covered, total } = keyPointCoverage(q.keyPoints, body)

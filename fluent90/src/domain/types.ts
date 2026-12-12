@@ -45,6 +45,8 @@ export type ScoreResult = {
   total: number
   max: number
   notice?: string
+  /** Overall comment from the AI examiner. */
+  feedback?: string
   modelAnswer?: string
   transcript?: string
 }

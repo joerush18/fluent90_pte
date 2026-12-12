@@ -60,6 +60,11 @@ const RUBRIC: Record<SpeakingQuestion['type'], [Key, number][]> = {
   'respond-to-situation': [['appropriacy', 6], ['fluency', 5], ['pronunciation', 5]],
 }
 
+/** The criteria (key, label, maximum) for a speaking type, shared by the basic and AI scorers. */
+export function speakingCriteria(type: SpeakingQuestion['type']): { key: Key; label: string; max: number }[] {
+  return RUBRIC[type].map(([key, max]) => ({ key, label: LABELS[key], max }))
+}
+
 const WPM_LOW = 110
 const WPM_HIGH = 170
 
