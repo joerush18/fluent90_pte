@@ -10,7 +10,7 @@ tests with a score report, and tracks your progress. No account and no backend: 
 <details>
 <summary>Dashboard (with demo data)</summary>
 
-![Fluent90 dashboard](docs/screenshot-dashboard.png)
+![Fluent90 dashboard](docs/screenshot-dashboard.jpg)
 
 </details>
 
@@ -21,9 +21,10 @@ tests with a score report, and tracks your progress. No account and no backend: 
 
 </details>
 
-**Design:** "Sunny Playground" claymorphism: cream and cocoa with coral, sunshine, sky and leaf accents, Fredoka and
-Nunito fonts (bundled, no font requests), soft clay cards and buttons. Text meets 4.5:1 contrast (checked by a test), and
-motion is turned off when your device asks for reduced motion. The mock exam stays deliberately flat, like the real test.
+**Design:** "Outlined clay" in an Ocean & Mint palette: white cards with thick ink outlines and hard offset shadows,
+a blue primary with mint, lemon, pink and pastel-blue accents, and Fredoka and Nunito fonts (bundled, no font requests).
+Text meets 4.5:1 contrast and dark-mode card edges meet 3:1 (checked by tests), and motion is turned off when your
+device asks for reduced motion. The mock exam stays deliberately flat, like the real test.
 
 > Not affiliated with Pearson. All practice content is original.
 
